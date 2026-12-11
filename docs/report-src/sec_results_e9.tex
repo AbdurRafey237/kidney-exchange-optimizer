@@ -1,0 +1,13 @@
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{../../figures/picef.pdf}
+\caption{E9: chain variables in the model with PICEF (solid) and with explicitly enumerated chains (dashed), for pools with
+10\,\% altruists. The enumerated model is not built when it would exceed 400{,}000 chains.}
+\label{fig:picef}
+\end{figure}
+
+\paragraph{PICEF versus enumerated chains (E9)} \Cref{fig:picef} confirms the reason for choosing PICEF. Enumerated chains grow
+like $m\Delta^K$: a 200-pair pool with 20 altruists has \NumEnumChainsTwoThree{} million chains of length at most 3, against
+\NumPicefVarsTwoThree{} position-indexed arc variables. At 100 pairs and $K=3$, where both models can be built, PICEF solves in
+\NumPicefTimeHundredThree{}\,s and the enumerated model in \NumEnumTimeHundredThree{}\,s. At 200 pairs and $K=4$ only PICEF is
+practical (\NumPicefTimeTwoFour{}\,s). Both models returned identical optima in all \NumPicefAgree{} runs where both could be solved.

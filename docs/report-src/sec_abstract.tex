@@ -1,0 +1,24 @@
+Pakistan sees an estimated 100--150 new cases of end-stage kidney disease per million people every year,
+but performs only 4--5 transplants per million~\cite{zafar2023,siut2013}. Its law allows only close relatives
+and spouses to donate, so a patient whose relative is medically incompatible usually stays on dialysis.
+\emph{Kidney paired donation} (KPD) lets such pairs swap donors. Pakistan carried out its first swap in 2022~\cite{pkli2025},
+and public hospitals are now building swap programmes~\cite{dawn2026}. Deciding \emph{which} swaps to perform is the
+\emph{kidney-exchange clearing problem}. With 2-way swaps only it is a polynomial matching problem, and with
+unbounded cycles it is an assignment problem. With the 3-way cycles that real programmes need for logistic
+reasons, it is NP-hard. This report gives a short new reduction from 3-dimensional matching that proves this.
+
+This report presents \silsila{}, a complete clearing engine. A vectorised, canonical bounded-cycle enumerator,
+together with Tarjan pruning, generates all candidate swaps. Column generation solves the linear relaxation while
+building only about 0.1\,\% of the cycles as columns. The LP bound, together with an LP-duality \emph{reduced-cost fixing}
+argument, reduces the integer problem to a small set of columns and proves the final plan optimal. Altruist-started chains use the polynomial position-indexed (PICEF) formulation. Fast
+heuristics (an enumeration-free online greedy, a scarcity greedy with a proven $1/3$ guarantee and local search) are
+certified by a polynomial sandwich: Edmonds matching from below and a Hungarian cycle cover from above.
+
+On all \NumInstances{} pools of the PrefLib kidney benchmark (16--2{,}048 pairs), \silsila{} returned a
+\emph{proven optimum} every time. A 512-pair pool took a median of \NumPFfiveTwelve{}\,s. Handing the
+full cycle formulation to the HiGHS solver took \NumCFfiveTwelve{}\,s on the same kind of pool. A 2{,}048-pair pool,
+with \NumCyclesTwoK{} million candidate cycles, took \NumPFtwoK{}\,s. A Pakistan-calibrated generator draws blood
+groups with Mendelian inheritance for related donors. Its results show that an optimal exchange would raise the share of Pakistani patients with a willing relative who
+receive a kidney from \NumPKDirectPk{}\,\% to \NumPKAllPk{}\,\%. They also show that 3-way cycles matter most in small pools,
+and that the legal requirement for related donors changes who enters the pool. Further experiments quantify the price of fairness for highly sensitised patients, the
+value of failure-aware planning and the effect of matching frequency on waiting time.

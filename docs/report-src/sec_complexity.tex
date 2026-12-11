@@ -1,0 +1,52 @@
+\section{Complexity analysis (Module 3)}\label{sec:complexity}
+
+Let $n$ be the number of pairs, $m$ the number of altruists, $|A|$ the number of arcs, $\Delta$ the maximum degree, $L$ and
+$K$ the caps, and $|\C|$ the number of enumerated cycles. Saidman-type pools have an arc probability $\rho\approx0.25$ that does
+not depend on $n$, so $|A|=\Theta(\rho n^2)$ and $\Delta=\Theta(\rho n)$. The expected numbers of 2- and 3-cycles are then
+$\Theta(\rho_2 n^2)$ and $\Theta(\rho_3 n^3)$, and in general $|\C_L|=\bigO(n\Delta^{L-1})$.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l L l@{}}
+\toprule
+\textbf{Component} & \textbf{Time} & \textbf{Space} \\
+\midrule
+Pool generation / loading & $\bigO(n^2)$ (dense matrix) & $\bigO(n^2)$ bits \\
+Tarjan SCC (iterative) & $\bigO(n+|A|)$ & $\bigO(n)$ \\
+Enumeration, $L\le 3$ & $\bigO\big(n^2+\sum_s |J_s||K_s|\big)=\bigO(n\Delta^2)$, word-parallel & $\bigO(|\C|L)$ \\
+Enumeration, $L\ge 4$ (DFS) & $\bigO\big(n(n^2+\Delta^{L-1})\big)$ & $\bigO(|\C|L+n)$ \\
+CG iteration: pricing & $\bigO(|\C|L)$ (one gather + subtract per vertex position) & $\bigO(|\C|)$ \\
+CG iteration: master LP & polynomial (interior point); simplex in practice & $\bigO(L|\mathcal M|+|Y|)$ nonzeros \\
+PICEF chain arcs & $|Y|\le |A_N| + (K-1)|A| = \bigO(Kn^2)$ variables, $\bigO(n+m+nK)$ rows & $\bigO(K|A|)$ \\
+Incumbent / fixing MIP & exponential in the worst case (\cref{thm:nphard}); root node in practice & $\bigO(|\mathcal T|L)$ \\
+Online greedy & $\bigO\big(\sum_v|\mathrm{out}(v)||\mathrm{in}(v)|\big)=\bigO(n\Delta^2)$ bit operations & $\bigO(n^2)$ bits \\
+Scarcity greedy & $\bigO(|\C|\log|\C|+|\C|L)$ & $\bigO(|\C|)$ \\
+Local search (one pass) & $\bigO(|\C|L + \sum_{g}\min(R_g, M)^2)$, candidate cap $M=400$ & $\bigO(|\C|L)$ index \\
+Edmonds matching ($L=2$) & $\bigO(n^3)$ & $\bigO(n^2)$ \\
+Hungarian cycle cover ($L=\infty$) & $\bigO((n+m)^3)$ & $\bigO((n+m)^2)$ \\
+Validator & $\bigO(n+\sum_{e\in S}|e|)$ & $\bigO(n)$ \\
+\bottomrule
+\end{tabularx}
+\caption{Time and space of every component. $J_s$ and $K_s$ are the out- and in-neighbours of $s$ that are greater than $s$.
+$\mathcal M$ and $\mathcal T$ are the master and tight column sets, and $R_g$ is the number of candidate cycles for chosen cycle $g$.}
+\label{tab:complexity}
+\end{table}
+
+\paragraph{The exact solver end to end} For $L=3$ on dense pools, enumeration costs $\Theta(n^3)$ word operations and produces
+$\Theta(n^3)$ cycles. With $T$ column-generation iterations, pricing costs $\bigO(Tn^3)$. Each master LP has $n+m$ capacity
+rows and a number of columns that grows by at most $B=2{,}000$ per iteration. The final MIP is NP-hard in the worst case.
+Because the LP bound is tight, the observed behaviour is polynomial: $T$ was between 2 and 17 on every benchmark pool, and the
+final MIP was solved at the root node.
+
+\paragraph{Space is the binding resource} The enumerated cycle list is the largest object: $|\C|\cdot L\cdot 4$ bytes,
+$\approx\NumCycleMemTwoK{}$\,MB at $n=2{,}048$. This is the \emph{memory versus runtime} trade-off of the design. Storing all
+cycles makes pricing a cheap vectorised pass instead of a fresh search in every iteration. Without storage, pricing would be a
+dual-weighted longest-cycle search per vertex, saving memory but costing a search per iteration. Under a tight memory budget the
+online greedy needs only the $n^2$-bit matrix (512\,KB at $n=2{,}048$).
+
+\paragraph{Theory versus measurement} \Cref{fig:cycles} fits $\log(\text{count})$ against $\log n$ on the PrefLib pools. The
+2-cycle count grows with exponent \NumExpTwo{} and the 3-cycle count with exponent \NumExpThree{}, matching the predicted
+$\Theta(n^2)$ and $\Theta(n^3)$. Enumeration time grows with exponent \NumExpEnum{}, below the $\Theta(n^3)$ operation count,
+because numpy's per-row work is bit-parallel and has a large fixed overhead at small $n$. The whole exact solver grows with
+exponent \NumExpExact{}. This is polynomial behaviour on an NP-hard problem, made possible by the tight LP relaxation and the
+fixing certificate.

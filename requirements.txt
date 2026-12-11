@@ -1,0 +1,6 @@
+numpy>=1.26
+scipy>=1.11      # HiGHS LP/MIP solver and Jonker-Volgenant assignment
+networkx>=3.0    # Edmonds' blossom matching
+pandas>=2.0
+matplotlib>=3.7  # figures only
+pytest>=7.0      # tests only

@@ -1,0 +1,46 @@
+\section{Implementation (Module 3)}\label{sec:implementation}
+
+\silsila{} is implemented as the open-source Python~3 package \code{kidney\_exchange}, about 1{,}800 lines excluding tests and
+experiments, published at \url{https://github.com/AbdurRafey237/kidney-exchange-optimizer} with a README (installation, command-line usage and reproduction steps), tests and every
+experiment script. It uses
+\texttt{numpy} for the bit matrices and vectorised kernels, \texttt{scipy} for HiGHS~\cite{highs} (LP and MIP) and the
+Jonker--Volgenant assignment, and \texttt{networkx} for Edmonds' blossom algorithm. Every exchange is checked by an independent
+validator. \Cref{tab:modules} lists the modules.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+\textbf{Module} & \textbf{Responsibility} \\
+\midrule
+\code{model.py} & \code{Pool} (bit matrices $A$, $B$; ABO; cPRA), \code{Solution}, ABO table, validator \\
+\code{generator.py} & Saidman/US model; Pakistan model (Bernstein alleles, Mendelian sampling, relationship mix) \\
+\code{io\_preflib.py} & PrefLib \code{.wmd}/\code{.dat} parser with \code{.npz} cache; drops pair$\to$altruist dummy arcs \\
+\code{graph.py} & CSR conversion, iterative Tarjan, vectorised multi-source BFS, cycle-arc pruning \\
+\code{enumerate.py} & vectorised canonical enumeration ($L\le3$); pruned DFS ($L\ge4$); chain enumeration \\
+\code{objective.py} & max-transplants, fairness $\beta$, failure-aware $p$ (cycle and position-indexed chain weights) \\
+\code{solvers/pricefix.py} & column generation, reduced-cost fixing, incumbent MIP (the main exact solver) \\
+\code{solvers/ilp.py} & cycle formulation + PICEF builder (also the ``hand everything to HiGHS'' baseline) \\
+\code{solvers/greedy.py} & scarcity greedy, 1-out-2-in local search, enumeration-free online greedy \\
+\code{solvers/bounds.py} & Edmonds ($L=2$) and Hungarian ($L=\infty$) certificates \\
+\code{solvers/oracle.py} & bitmask-DP oracle and brute-force enumerators (tests only) \\
+\code{\_\_main\_\_.py} & command-line interface: \code{python -m kidney\_exchange solve | demo} \\
+\bottomrule
+\end{tabularx}
+\caption{Package modules. Tests live in \code{tests/} and experiments in \code{experiments/}.}
+\label{tab:modules}
+\end{table}
+
+\paragraph{Engineering decisions that mattered}
+\begin{itemize}
+  \item \emph{Recursion-free graph code.} Tarjan, the DFS enumerator and chain decoding use explicit stacks, so pools of any
+        size cannot overflow Python's recursion limit.
+  \item \emph{Memory-lean kernels.} Reduced costs and greedy scarcity are computed column by column ($L$ vectors of length
+        $|\C|$), never as a $|\C|\times L$ temporary. Before this change, greedy with local search at 2{,}048 pairs ran out of
+        memory on the 7\,GB machine.
+  \item \emph{Degeneracy-aware incumbent.} The first prototype passed the LP support to the MIP. That support missed the
+        optimum in 21 of 23 test pools. Passing the zero-reduced-cost master columns instead found the optimum in all of them
+        (\cref{sec:design}).
+  \item \emph{Reproducibility.} Every experiment is seeded and resumable, appends to a CSV, and regenerates every figure and
+        every number quoted in this report from those CSVs (\code{make\_figures.py} and \code{export\_numbers.py} in \code{experiments/}).
+\end{itemize}

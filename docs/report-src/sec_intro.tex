@@ -1,0 +1,86 @@
+\section{Introduction and problem background}\label{sec:intro}
+
+\paragraph{The medical problem} Kidneys filter waste from the blood. When they fail, a patient can survive on
+dialysis, which in Pakistan usually means several sessions a week for life, or can receive a transplant. A transplant
+is the better treatment for most patients and also costs the health system far less over time. Pakistan's
+national figures are bleak. End-stage kidney disease affects an estimated 100--150 new patients per million people
+each year, but the transplant rate is only about 4--5 per million~\cite{zafar2023}. One review reports that
+dialysis reaches only about 10\,\% of patients with renal failure and transplantation only 2.3\,\%~\cite{emhj2025}.
+
+\paragraph{Why willing donors are not enough} Pakistan's \emph{Transplantation of Human Organs and Tissues Act} (2010)
+restricts living donation to close blood relatives and spouses, a safeguard against organ trafficking~\cite{dawnswap2022}.
+A patient may have a relative who is willing to donate but cannot, because the two are \emph{incompatible}:
+\begin{itemize}
+  \item \textbf{blood group (ABO)}: an O patient can only accept an O kidney; A accepts A or O; B accepts B or O;
+        AB accepts any;
+  \item \textbf{crossmatch}: the patient's immune system already carries antibodies against the donor's tissue.
+        Patients with a high \emph{calculated panel-reactive antibody} (cPRA) level react to most donors and are
+        called \emph{highly sensitised}.
+\end{itemize}
+
+\paragraph{The idea of an exchange} Two incompatible pairs can swap donors when the first donor suits the second
+patient and the second donor suits the first. Longer \emph{cycles} also work: three pairs in a ring, each donor giving
+to the next patient. A non-directed (altruistic) donor can start a \emph{chain}. The altruist gives to one patient, that
+patient's relative gives to the next, and the last donor in the chain gives to the deceased-donor waiting list.
+\Cref{fig:example} shows the running example used throughout this report and in the classroom demonstration.
+Six fictional Pakistani families are connected by a red thread of kidneys.
+
+\paragraph{Why it matters now} Pakistan carried out its first paired exchange at PKLI Lahore in August 2022~\cite{pkli2025}.
+In 2026 the Institute of Kidney Diseases in Peshawar was preparing its first swap, with 60 cases in work-up~\cite{dawn2026}.
+PKLI has partnered with Stanford and Harvard to build a computerised matching module~\cite{dailytimes}.
+The United Kingdom shows what the algorithm alone is worth. Optimisation software from the University of Glasgow added
+three-way swaps and chains to the national scheme. For 2013--2020 it is credited with an estimated 316 additional
+transplants, a 44\,\% increase over the earlier algorithm~\cite{glasgow}. A Pakistani national pool will grow from a few dozen
+pairs to hundreds, and the hospitals running it need an engine that is optimal, fast, auditable and tunable to
+local priorities. \silsila{} is designed to be that engine.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \tikzset{fam/.style={pair,minimum size=17mm,align=center}}
+  \node[fam] (p2) at (0,2.6)    {\textbf{2} Bilal\\[-1pt]{\scriptsize A\,/\,B}};
+  \node[fam] (p3) at (3.3,1.3)  {\textbf{3} Farah\\[-1pt]{\scriptsize B\,/\,A}};
+  \node[fam] (p5) at (3.3,-1.3) {\textbf{5} Ayesha\\[-1pt]{\scriptsize A\,/\,A$^\times$}};
+  \node[fam] (p4) at (0,-2.6)   {\textbf{4} Nadeem\\[-1pt]{\scriptsize A\,/\,AB}};
+  \node[fam] (p6) at (-3.3,-1.3){\textbf{6} Zainab\\[-1pt]{\scriptsize O\,/\,O$^\times$}};
+  \node[fam] (p1) at (-3.3,1.3) {\textbf{1} Saima\\[-1pt]{\scriptsize O\,/\,A}};
+  \node[ndd,minimum size=15mm,align=center] (a) at (-6.6,-1.3) {\textbf{Kamran}\\[-1pt]{\scriptsize altruist O}};
+  \node[font=\scriptsize\sffamily,text=muted,align=center] (wl) at (3.3,-3.55) {waiting\\list};
+  % compatibility arcs that are not used (thin grey)
+  \foreach \u/\v in {1/2,1/5,3/4,5/4,6/2,6/3,6/4,6/5}{\draw[arc] (p\u) -- (p\v);}
+  \draw[arc] (p3) to[bend left=14] (p2);
+  % chosen exchange (thick red)
+  \draw[sel] (p2) to[bend left=14] (p3);
+  \draw[sel] (p3) to[bend left=12] (p5);
+  \draw[sel] (p5) to[bend left=8] (p2);
+  \draw[sel] (a) -- (p6);
+  \draw[sel] (p6) to[bend left=12] (p1);
+  \draw[sel] (p1) to[bend right=10] (p4);
+  \draw[sel,dashed] (p4) -- (wl);
+\end{tikzpicture}
+\caption{The running example. Node label: patient name and \emph{patient\,/\,donor} blood group; $^\times$ marks a
+positive crossmatch, i.e.\ blood groups fit but antibodies forbid the transplant. An arc $u\to v$ means donor $u$ can give to
+patient $v$ (only arcs between the six pairs are drawn, plus the altruist's chosen arc). With 2-way swaps only, the best plan
+transplants 2 patients (Bilal $\leftrightarrow$ Farah). Allowing 3-way cycles gives 3 (red cycle 2$\to$3$\to$5$\to$2).
+The obvious 2-way swap is a \emph{trap}, because it destroys the 3-way. One altruist adds the chain
+Kamran$\to$Zainab$\to$Saima$\to$Nadeem, and \textbf{all six patients} receive a kidney. Nadeem's AB donor then gives to the
+waiting list. Both O patients are reachable only through an O donor, which is why O patients are the hardest to match.}
+\label{fig:example}
+\end{figure}
+
+\paragraph{Contributions} This report makes six contributions.
+\begin{enumerate}
+  \item A precise model of the Pakistani clearing problem with its stakeholders, inputs, constraints and
+        quantitative performance targets (\cref{sec:problem}).
+  \item A short new NP-hardness proof for cycle caps of 3, by reduction from 3-dimensional matching. Together with the
+        polynomial cases $L=2$ and $L=\infty$ it explains why \emph{three is harder than infinity} (\cref{sec:model}).
+  \item An exact \emph{price-and-fix} algorithm that combines bounded cycle enumeration, Tarjan pruning, column
+        generation, an LP-duality fixing certificate and PICEF chains. The full cycle formulation is never built
+        (\cref{sec:design}). Its correctness is proved and its complexity analysed (\cref{sec:correctness,sec:complexity}).
+  \item Certified heuristics and polynomial bounds, so that every heuristic answer carries a proven optimality gap.
+  \item A population-genetic pool generator calibrated to Pakistan. It validates against the PrefLib benchmark to
+        within a few percent.
+  \item Ten systematic experiments on 73 benchmark pools and thousands of generated pools, covering scaling,
+        quality, cycle and chain caps, demography, fairness, failure-aware planning and a three-year
+        dynamic simulation (\cref{sec:results,sec:tradeoffs}).
+\end{enumerate}

@@ -1,0 +1,80 @@
+\documentclass[11pt]{article}
+\input{preamble}
+\input{numbers}
+
+\begin{document}
+% ================================================================= TITLE PAGE
+\begin{titlepage}
+\thispagestyle{empty}
+\setlength{\parindent}{0pt}
+\newgeometry{left=2.2cm,right=2.2cm,top=2.2cm,bottom=2cm}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[paper] (current page.south west) rectangle (current page.north east);
+  % the red thread: a 3-way exchange and a chain, drawn large and quiet
+  \begin{scope}[shift={($(current page.north east)+(-5.2cm,-7.6cm)$)},scale=1.25]
+    \foreach \i/\a in {1/90,2/210,3/330}{\node[circle,draw=ink,line width=0.8pt,fill=white,minimum size=13mm] (t\i) at (\a:2.2) {};}
+    \draw[-{Stealth[length=4mm]},crimson,line width=2.4pt] (t1) to[bend left=28] (t3);
+    \draw[-{Stealth[length=4mm]},crimson,line width=2.4pt] (t3) to[bend left=28] (t2);
+    \draw[-{Stealth[length=4mm]},crimson,line width=2.4pt] (t2) to[bend left=28] (t1);
+    \node[font=\sffamily\scriptsize\bfseries,ink] at (t1) {B\,/\,A};
+    \node[font=\sffamily\scriptsize\bfseries,ink] at (t2) {A\,/\,B};
+    \node[font=\sffamily\scriptsize\bfseries,ink] at (t3) {A\,/\,A$^{\times}$};
+  \end{scope}
+  \draw[crimson,line width=1.2pt,decorate,decoration={snake,amplitude=1.2mm,segment length=14mm}]
+    ($(current page.south west)+(0,5.2cm)$) -- ($(current page.south east)+(0,7.8cm)$);
+\end{tikzpicture}
+
+\vspace*{0.4cm}
+{\sffamily\small\color{crimson}\textbf{DESIGN \& ANALYSIS OF ALGORITHMS}\enspace·\enspace COMPLEX ENGINEERING PROBLEM\par}
+\vspace{3.4cm}
+{\fontsize{46}{50}\selectfont\bfseries\color{ink} Silsila\par}
+\vspace{0.25cm}
+{\Large\color{ink} Provably optimal kidney exchange\\ for Pakistan\par}
+\vspace{0.7cm}
+\begin{minipage}{0.62\textwidth}\raggedright\large\color{muted}
+Design, analysis and evaluation of a price-and-fix algorithm for the NP-hard
+maximum cycle packing problem, with Pakistani population genetics, stakeholder
+trade-offs and experiments on 16--2{,}048-pair pools.
+\end{minipage}
+
+\vfill
+\begin{minipage}[b]{0.55\textwidth}\small\color{ink}
+\textbf{Project report}\\[2pt]
+Submitted by: \rule{5.2cm}{0.4pt}\\[6pt]
+Roll number: \rule{5.4cm}{0.4pt}\\[6pt]
+Instructor: \rule{5.75cm}{0.4pt}\\[6pt]
+December 2026
+\end{minipage}\hfill
+\begin{minipage}[b]{0.38\textwidth}\raggedleft\footnotesize\color{muted}
+\textit{silsila} \raisebox{-0.45ex}{\includegraphics[height=1.6em]{urdu_silsila}} — Urdu for \emph{chain}:\\
+one family's donor saves a stranger,\\ whose family saves the next.
+\end{minipage}
+\restoregeometry
+\end{titlepage}
+
+% ================================================================= ABSTRACT + TOC
+\pagenumbering{roman}
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+\input{sec_abstract}
+
+\clearpage
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+\clearpage
+\pagenumbering{arabic}
+
+\input{sec_intro}
+\input{sec_problem}
+\input{sec_model}
+\input{sec_design}
+\input{sec_correctness}
+\input{sec_complexity}
+\input{sec_implementation}
+\input{sec_results}
+\input{sec_tradeoffs}
+\input{sec_conclusion}
+
+\bibliographystyle{plain}
+\input{sec_refs}
+
+\end{document}

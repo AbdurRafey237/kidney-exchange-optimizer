@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+
+# downloaded benchmark (python scripts/fetch_preflib.py) and parse caches
+data/preflib/
+*.npz
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+docs/report-src/main.pdf

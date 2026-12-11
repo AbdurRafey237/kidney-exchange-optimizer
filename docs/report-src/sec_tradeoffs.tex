@@ -1,0 +1,125 @@
+\section{Trade-offs between stakeholders}\label{sec:tradeoffs}
+
+The stakeholders in \cref{tab:stakeholders} pull in different directions. \silsila{} turns each conflict into a measured
+curve, and \cref{tab:balance} states the balance this report recommends.
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{../../figures/fairness.pdf}
+\caption{E4: price of fairness (200 pairs, 10 altruists).}\label{fig:fairness}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{../../figures/failure.pdf}
+\caption{E5: expected transplants that actually happen.}\label{fig:failure}
+\end{subfigure}
+\caption{Two stakeholder trade-offs, each averaged over 10 Pakistani pools of 200 pairs.}
+\end{figure}
+
+\paragraph{Fairness versus total transplants (E4)} Highly sensitised patients (cPRA $\ge$ 0.8) are compatible with very few
+donors. A utilitarian plan matches \NumFairHSzero{} of the \NumFairHSn{} sensitised patients in an average 200-pair pool.
+Raising their weight to $1+\beta$ moves the solution along the frontier of \cref{fig:fairness}. With full priority
+($\beta\to\infty$, which is effectively lexicographic) sensitised transplants rise by \NumFairGainInf{}\,\% to
+\NumFairHSinf{}, and the total falls by only \NumFairPriceInf{}\,\%. At $\beta=1$ they rise by \NumFairGainOne{}\,\% for a
+price of \NumFairPriceOne{}\,\%. Even $\beta=0.25$ gives \NumFairGainQuarter{}\,\% more sensitised transplants at a cost of
+\NumFairPriceQuarter{}\,\%. Many maximum-transplant plans tie, and a small fairness weight simply picks the tied plan that
+serves the hardest-to-match patients. This mirrors the low ``price of fairness'' observed on US data~\cite{dickerson2014fair}.
+
+\paragraph{Robustness versus planned transplants (E5)} In real programmes a sizeable share of planned transplants fail at
+the final crossmatch or because a participant withdraws. Every arc in a cycle must survive, so a 3-cycle with arc failure
+probability $q$ survives with probability $(1-q)^3$. \Cref{fig:failure} evaluates three plans by their \emph{expected}
+realised transplants: the maximum-transplant plan with $L=3$, the same with $L=2$, and the failure-aware optimum. At $q=30\,\%$
+the failure-aware plan yields \NumFailGainThirty{}\,\% more transplants that actually happen than the plan that maximises
+planned transplants, and \NumFailGainMax{}\,\% more at $q=\NumFailQmax\,\%$. It achieves this by preferring 2-cycles and short
+chains. A Monte-Carlo simulation (200 failure scenarios per plan) agrees with the analytic expectation to within
+\NumFailMCerr{} transplants.
+
+\paragraph{Waiting time versus market thickness (E6)} Matching rarely lets the pool grow, which in principle creates more
+options. Matching often shortens waits. We simulated three years of a Pakistani programme. Pairs arrive as a Poisson process
+at 3 per week (about \NumDynArrived{} pairs in total), each waiting pair leaves with probability 0.5\,\% per week, and the pool
+is cleared exactly at four frequencies.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Match run & transplants (exact) & mean wait (weeks) & left unmatched & transplants (online greedy) \\
+\midrule
+weekly      & \NumDynWeekTx    & \NumDynWeekWait    & \NumDynWeekLeft    & \NumDynGWeekTx \\
+fortnightly & \NumDynFortTx    & \NumDynFortWait    & \NumDynFortLeft    & \NumDynGFortTx \\
+monthly     & \NumDynMonthTx   & \NumDynMonthWait   & \NumDynMonthLeft   & \NumDynGMonthTx \\
+quarterly   & \NumDynQuarterTx & \NumDynQuarterWait & \NumDynQuarterLeft & \NumDynGQuarterTx \\
+\bottomrule
+\end{tabular}
+\caption{E6: three-year simulation, means over 20 seeds. Waits are measured for transplanted patients.}
+\label{tab:dynamic}
+\end{table}
+
+\Cref{tab:dynamic} shows that with exact clearing the total number of transplants hardly depends on frequency, while the
+mean wait falls from \NumDynQuarterWait{} weeks (quarterly, the UK practice) to \NumDynWeekWait{} weeks (weekly). The
+optimiser also matters over time. With the online greedy, quarterly runs lose \emph{more} transplants than frequent ones,
+and every frequency loses transplants against exact clearing. A thicker market helps only an algorithm that can use it.
+
+\paragraph{Speed versus optimality versus memory} \Cref{fig:runtime,fig:quality} and \cref{tab:memory} show that no
+algorithm is best on every axis. For an operational matching run the exact solver wins: it is optimal and certified, takes
+seconds, and above about 1{,}000 pairs it is even faster and leaner than greedy with local search. The online greedy is the
+right tool for instant what-if exploration and for simulations with thousands of solves. It returns an answer in
+\NumOnlineTwoK{}\,s and about 100\,MB at 2{,}048 pairs, at the cost of 5--15\,\% of transplants.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+\textbf{Lever} & \textbf{Recommended} & \textbf{Justification (evidence)} \\
+\midrule
+Cycle cap $L$ & 3 & $+$\NumCapGainTwoThree{} points over $L=2$; $L=4$ adds \NumCapGainThreeFour{} points for $\times$\NumCapCycRatio{} cycles and 8 teams (E2) \\
+Chain cap $K$ & 3 (if altruists are permitted) & $+$\NumChainKThreeGain{} points; longer chains add little and are slower (E2) \\
+Fairness $\beta$ & 1 & $+$\NumFairGainOne{}\,\% sensitised transplants for $-$\NumFairPriceOne{}\,\% overall (E4) \\
+Failure model & on, with the programme's measured $q$ & $+$\NumFailGainThirty{}\,\% realised transplants at $q=30\,\%$ (E5) \\
+Run frequency & weekly to monthly & same transplants as quarterly, shorter waits (E6) \\
+Solver & price-and-fix (exact) & proven optimal in seconds; heuristics only for what-if analysis (E1, E8) \\
+\bottomrule
+\end{tabularx}
+\caption{The balance recommended for a Pakistani programme and the evidence behind it.}
+\label{tab:balance}
+\end{table}
+
+\subsection{Targets met}
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}c L L c@{}}
+\toprule
+& \textbf{Target} & \textbf{Measured} & \\
+\midrule
+T1 & proven optimum, every pool $\le$ 2{,}048 pairs & \NumInstances{}/\NumInstances{} PrefLib pools proven optimal & \textcolor{steal}{met} \\
+T2 & $\le5$\,s for $n\le512$ & median \NumPFfiveTwelve{}\,s, max \NumPFfiveTwelveMax{}\,s at 512 & \textcolor{steal}{met} \\
+T3 & $\le60$\,s at $n=2{,}048$ & median \NumPFtwoK{}\,s, max \NumPFtwoKMax{}\,s & \textcolor{steal}{met} \\
+T4 & $\le0.5$\,s and $\ge90\,\%$ at every size & online greedy $\le$\NumOnlineTwoK{}\,s everywhere, $\ge90\,\%$ for $n\ge256$ but \NumQOnlineMin{}--88\,\% for $32\le n\le128$ & \textcolor{samber}{partly} \\
+T5 & $\le4$\,GB at 2{,}048 & exact \NumMemExactTwoK{}\,GB (greedy + LS \NumMemLSTwoK{}\,GB) & \textcolor{steal}{met} \\
+T6 & agreement with independent oracles & \NumTests{}/\NumTests{} tests pass & \textcolor{steal}{met} \\
+\bottomrule
+\end{tabularx}
+\caption{Performance targets (\cref{tab:targets}) against measurements.}
+\label{tab:targets-met}
+\end{table}
+
+T4 is only partly met. On small pools the online greedy falls below 90\,\%. Those are exactly the sizes where the
+exact solver itself answers in well under a second (median 0.05\,s at 128 pairs), so in practice a programme runs the exact
+solver below about 500 pairs and keeps the online greedy for larger what-if studies.
+
+\subsection{Limitations and threats to validity}
+\begin{itemize}
+  \item \textbf{Synthetic data.} No national KPD registry exists in Pakistan, and patient-level exchange data are confidential
+        everywhere. Pools come from published statistics: Saidman's clinical model, Pakistani ABO frequencies and a PKLI
+        relationship mix. The parent--offspring share and the use of US sensitisation (PRA) bands for Pakistani
+        patients are assumptions.
+  \item \textbf{Genetics simplified.} Relatives share HLA tissue types as well as blood groups, which lowers their crossmatch
+        risk. This effect is not modelled.
+  \item \textbf{No recourse.} Failure-aware plans maximise expected transplants of a single plan; they do not re-optimise
+        after a failure is observed.
+  \item \textbf{Worst case.} The method is exact but not polynomial. Its speed relies on the empirically tight LP. On
+        adversarial instances the fixing MIP could be large, although \cref{thm:fixing} still guarantees a correct
+        certificate or gap.
+  \item \textbf{Hardware.} Times come from a modest 2-vCPU cloud VM with two experiments sharing it, so a dedicated
+        laptop would be faster. The relative comparisons are unaffected.
+\end{itemize}

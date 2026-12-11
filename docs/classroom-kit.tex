@@ -1,0 +1,189 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=0pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=1]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{xcolor,tikz,graphicx}
+\usetikzlibrary{arrows.meta,calc,positioning,decorations.pathmorphing}
+\definecolor{crimson}{HTML}{C8233F}
+\definecolor{ink}{HTML}{1B1F2A}
+\definecolor{muted}{HTML}{6B7078}
+\definecolor{paper}{HTML}{FBF7F2}
+\definecolor{soft}{HTML}{F3F1EE}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+% \card{num}{patient}{patABO}{donor}{relation}{donABO}{crossmatch note or empty}
+\newcommand{\card}[7]{%
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \useasboundingbox (0,0) rectangle (209.6,148.2);
+  \fill[white] (0,0) rectangle (210,148.5);
+  \draw[muted!50,dashed,line width=0.3pt] (0,0) -- (210,0);
+  % number badge
+  \node[circle,fill=ink,text=white,minimum size=13mm,font=\bfseries\LARGE] at (16,132) {#1};
+  \node[anchor=west,font=\small\bfseries,text=muted] at (26,135.5) {FAMILY #1};
+  \node[anchor=west,font=\scriptsize,text=muted] at (26,129.5) {Silsila kidney exchange · classroom demo};
+  % patient half
+  \node[anchor=west,font=\small\bfseries,text=crimson] at (12,113) {PATIENT \,·\, needs a kidney};
+  \node[anchor=west,font=\fontsize{30}{32}\selectfont\bfseries,text=ink] at (12,101) {#2};
+  \node[circle,fill=crimson,text=white,minimum size=46mm,font=\fontsize{64}{64}\selectfont\bfseries] (pa) at (46,58) {#3};
+  \node[font=\footnotesize,text=muted] at (46,29) {can receive from blood group};
+  \node[font=\small\bfseries,text=ink] at (46,23.5) {\recv{#3}};
+  % arrow motif
+  \draw[-{Stealth[length=5mm]},crimson,line width=2pt,decorate,decoration={snake,amplitude=1.2mm,segment length=10mm,post length=6mm}] (90,58) -- (118,58);
+  % donor half
+  \node[anchor=west,font=\small\bfseries,text=ink] at (120,113) {DONOR \,·\, willing to give};
+  \node[anchor=west,font=\fontsize{22}{24}\selectfont\bfseries,text=ink] at (120,101.5) {#4};
+  \node[anchor=west,font=\small,text=muted] at (120,94) {#5};
+  \node[circle,draw=ink,line width=2.4pt,fill=white,text=ink,minimum size=46mm,font=\fontsize{64}{64}\selectfont\bfseries] (do) at (164,58) {#6};
+  \node[font=\footnotesize,text=muted] at (164,29) {can give to blood group};
+  \node[font=\small\bfseries,text=ink] at (164,23.5) {\give{#6}};
+  % footer
+  \ifx\relax#7\relax
+    \node[anchor=west,font=\small,text=ink,text width=186mm] at (12,9) {\textbf{Why are they stuck?} The blood groups do not match.};
+  \else
+    \fill[crimson!10] (8,3) rectangle (202,16);
+    \node[anchor=west,font=\small,text=ink,text width=186mm] at (12,9.5) {\textbf{Why are they stuck?} #7};
+  \fi
+\end{tikzpicture}}
+\newcommand{\recv}[1]{\csname r@#1\endcsname}
+\expandafter\def\csname r@O\endcsname{O only}
+\expandafter\def\csname r@A\endcsname{A or O}
+\expandafter\def\csname r@B\endcsname{B or O}
+\expandafter\def\csname r@AB\endcsname{anyone}
+\expandafter\def\csname g@O\endcsname{everyone}
+\expandafter\def\csname g@A\endcsname{A or AB}
+\expandafter\def\csname g@B\endcsname{B or AB}
+\expandafter\def\csname g@AB\endcsname{AB only}
+\newcommand{\give}[1]{\csname g@#1\endcsname}
+
+\begin{document}\raggedbottom\topskip=0pt\parskip=0pt
+% ------------------------------------------------------------- cover / facilitator guide
+\begin{tikzpicture}[x=1mm,y=1mm,remember picture,overlay]
+  \fill[paper] (current page.south west) rectangle (current page.north east);
+\end{tikzpicture}\par
+\vspace*{22mm}
+\hspace*{18mm}\begin{minipage}[t]{174mm}\normalsize
+{\small\bfseries\color{crimson} CLASSROOM PROP · 3 MINUTES · 7 VOLUNTEERS · 1 BALL OF RED YARN}\\[5mm]
+{\fontsize{34}{36}\selectfont\bfseries\color{ink} The red thread}\\[3mm]
+{\large\color{ink} A live kidney exchange that the whole class can see}\\[7mm]
+\color{ink}\normalsize
+\textbf{What to bring.} This booklet printed on A4: cut along the dashed lines to get 7 A5 cards and the blood-rule
+poster. Bring a ball of thick red yarn (about 10\,m) and a pair of scissors.\\[3mm]
+\textbf{Set-up (before the talk).} Give cards 1--6 to six volunteers in the front row and keep card 7, the altruist, in your
+pocket. Tape the blood-rule poster to the board. Each volunteer plays a whole \emph{family}: a patient plus the relative who
+wants to donate. The red yarn is a kidney. A volunteer receives the thread when their patient gets a kidney, and passes it on
+when their donor gives one.\\[4mm]
+
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{24mm}p{148mm}@{}}
+\textbf{Round 1}\newline\color{muted}slide ``2-way only'' & Ask: \emph{``Find two families who can simply swap donors.''} The class quickly finds
+\textbf{Bilal (2) $\leftrightarrow$ Farah (3)}: Hira (B) gives to Farah (B), and Usman (A) gives to Bilal (A). Run the yarn
+3$\to$2 and 2$\to$3. \textbf{2 patients saved.} Everyone else is stuck.\\[2mm]
+\textbf{Round 2}\newline\color{muted}slide ``3-way'' & Say: \emph{``What if three families form a ring?''} Cut the swap. The better plan is
+\textbf{Bilal $\to$ Farah $\to$ Ayesha $\to$ Bilal}: Hira (B) gives to Farah, Usman (A) to Ayesha, and Rukhsana (A) to Bilal.
+\textbf{3 saved.} The obvious swap was a \emph{trap}, because it blocked the ring. This is why greedy fails and why the problem is NP-hard.\\[2mm]
+\textbf{Round 3}\newline\color{muted}slide ``altruist'' & Pull out card 7: \emph{``Kamran, a stranger, wants to donate.''} Run the yarn
+\textbf{Kamran $\to$ Zainab $\to$ Saima $\to$ Nadeem $\to$ (waiting list)}: Kamran (O) to Zainab (O), Tariq (O) to Saima (O),
+Asad (A) to Nadeem (A), and Nadeem's wife Sana (AB) gives to the waiting list. Keep the ring from Round 2.
+\textbf{All 6 patients saved, plus one on the waiting list.}\\[2mm]
+\textbf{Punchline} & Hold up the yarn. \emph{One closed red loop and one red chain: that is the whole algorithm. With 7 families you
+can search by hand. With 300 families there are millions of loops. Silsila checks them all and proves that nothing better exists.}\\
+\end{tabular}\\[5mm]
+\textbf{If volunteers are not possible.} Tape the seven cards to the board in a circle and draw the arrows with a red marker,
+round by round. The story and the 2 $\to$ 3 $\to$ 6 reveal stay the same.\\[3mm]
+\textbf{Why these families?} They were chosen by computer search: among thousands of candidate rooms, this one makes the
+2-way, 3-way and chain answers all different (2, 3, 6). Each has a unique solution, so the class cannot ``win'' by accident.
+Silsila's exact solver confirms all three numbers.\\[8mm]
+{\small\bfseries\color{crimson} WHAT THE ROOM LOOKS LIKE AT THE END}\\[2mm]
+\begin{tikzpicture}[x=1mm,y=1mm,
+  v/.style={circle,draw=ink,line width=1pt,fill=white,minimum size=13mm,font=\small\bfseries,align=center},
+  r/.style={-{Stealth[length=3.5mm]},crimson,line width=2.2pt}]
+  \node[v] (n2) at (40,38) {2\\[-2pt]\scriptsize Bilal};
+  \node[v] (n3) at (66,24) {3\\[-2pt]\scriptsize Farah};
+  \node[v] (n5) at (40,8) {5\\[-2pt]\scriptsize Ayesha};
+  \draw[r] (n2) to[bend left=25] node[above right,font=\scriptsize,text=ink]{Hira} (n3);
+  \draw[r] (n3) to[bend left=25] node[below right,font=\scriptsize,text=ink]{Usman} (n5);
+  \draw[r] (n5) to[bend left=25] node[left,font=\scriptsize,text=ink]{Rukhsana} (n2);
+  \node[font=\scriptsize,text=muted] at (14,40) {closed loop};
+  \node[v,fill=ink,text=white] (n7) at (92,24) {7\\[-2pt]\scriptsize Kamran};
+  \node[v] (n6) at (116,24) {6\\[-2pt]\scriptsize Zainab};
+  \node[v] (n1) at (140,24) {1\\[-2pt]\scriptsize Saima};
+  \node[v] (n4) at (164,24) {4\\[-2pt]\scriptsize Nadeem};
+  \node[font=\scriptsize,text=muted,align=center] (wl) at (194,24) {waiting\\list};
+  \draw[r] (n7) -- (n6);
+  \draw[r] (n6) -- node[above,font=\scriptsize,text=ink]{Tariq} (n1);
+  \draw[r] (n1) -- node[above,font=\scriptsize,text=ink]{Asad} (n4);
+  \draw[r,dashed] (n4) -- node[above,font=\scriptsize,text=ink]{Sana} (wl);
+  \node[font=\scriptsize,text=muted] at (128,10) {open chain};
+\end{tikzpicture}
+\end{minipage}
+
+\newpage
+% ------------------------------------------------------------- blood rule poster (A4 landscape area on portrait page)
+\begin{tikzpicture}[x=1mm,y=1mm,remember picture,overlay]
+  \fill[white] (current page.south west) rectangle (current page.north east);
+  \node[anchor=north west,font=\small\bfseries,text=crimson] at ($(current page.north west)+(18,-18)$) {THE BLOOD RULE};
+  \node[anchor=north west,font=\fontsize{30}{32}\selectfont\bfseries,text=ink] at ($(current page.north west)+(18,-26)$) {Who can give to whom?};
+  \begin{scope}[shift={($(current page.center)+(0,-10)$)}]
+    \foreach \t/\y in {O/75,A/25,B/-25,AB/-75}{
+      \node[circle,draw=ink,line width=2pt,minimum size=30mm,font=\fontsize{40}{40}\selectfont\bfseries] (d\t) at (-55,\y) {\t};
+      \node[circle,fill=crimson,text=white,minimum size=30mm,font=\fontsize{40}{40}\selectfont\bfseries] (r\t) at (55,\y) {\t};
+    }
+    \node[font=\bfseries,text=ink] at (-55,103) {DONOR};
+    \node[font=\bfseries,text=crimson] at (55,103) {PATIENT};
+    \foreach \a/\b in {O/O,O/A,O/B,O/AB,A/A,A/AB,B/B,B/AB,AB/AB}{
+      \draw[-{Stealth[length=4mm]},line width=1.6pt,ink!75] (d\a.east) -- (r\b.west);
+    }
+  \end{scope}
+  \node[anchor=south west,font=\large,text=ink,text width=175mm] at ($(current page.south west)+(18,22)$)
+    {\textbf{O} gives to everyone but receives only O. \textbf{AB} receives from everyone but gives only to AB.\\[2mm]
+     \small\color{muted} A matching blood group is not always enough: some patients carry antibodies against a particular donor
+     (a positive \emph{crossmatch}). Families 5 and 6 are in that situation.};
+\end{tikzpicture}
+\newpage
+
+% ------------------------------------------------------------- the cards (2 per page)
+\card{1}{Saima}{O}{Asad}{her husband}{A}{}\par\nointerlineskip
+\card{2}{Bilal}{A}{Hira}{his sister}{B}{}
+\newpage
+\card{3}{Farah}{B}{Usman}{her brother}{A}{}\par\nointerlineskip
+\card{4}{Nadeem}{A}{Sana}{his wife}{AB}{}
+\newpage
+\card{5}{Ayesha}{A}{Rukhsana}{her mother}{A}{The blood groups match, but Ayesha's antibodies react to her mother's tissue (positive crossmatch).}\par\nointerlineskip
+\card{6}{Zainab}{O}{Tariq}{her father}{O}{The blood groups match, but Zainab's antibodies react to her father's tissue (positive crossmatch).}
+\newpage
+% altruist card + spare
+\enlargethispage{3cm}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \useasboundingbox (0,0) rectangle (209.6,148.2);
+  \fill[ink] (0,0) rectangle (210,148.5);
+  \node[circle,fill=crimson,text=white,minimum size=13mm,font=\bfseries\LARGE] at (16,132) {7};
+  \node[anchor=west,font=\small\bfseries,text=white!75!ink] at (26,135.5) {THE ALTRUIST};
+  \node[anchor=west,font=\scriptsize,text=white!60!ink] at (26,129.5) {keep this card hidden until Round 3};
+  \node[anchor=west,font=\small\bfseries,text=crimson!70!white] at (12,113) {A STRANGER \,·\, needs nothing};
+  \node[anchor=west,font=\fontsize{30}{32}\selectfont\bfseries,text=white] at (12,101) {Kamran};
+  \node[anchor=west,font=\normalsize,text=white!80!ink,text width=90mm] at (12,80) {wants to donate a kidney to whoever needs it most.
+  He starts a \textbf{chain}: his gift lets another family's donor give in turn.};
+  \node[anchor=west,font=\small,text=white!65!ink,text width=90mm] at (12,52) {Pakistani law currently allows only relatives
+  and spouses to donate. Should a strictly regulated exception exist for altruists? This round shows what is at stake.};
+  \node[circle,draw=white,line width=2.4pt,text=white,minimum size=46mm,font=\fontsize{64}{64}\selectfont\bfseries] at (164,58) {O};
+  \node[font=\footnotesize,text=white!65!ink] at (164,29) {can give to};
+  \node[font=\small\bfseries,text=white] at (164,23.5) {everyone};
+\end{tikzpicture}\par\nointerlineskip
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \useasboundingbox (0,0) rectangle (209.6,148.2);
+  \fill[paper] (0,0) rectangle (210,148.5);
+  \draw[muted!50,dashed,line width=0.3pt] (0,148.5) -- (210,148.5);
+  \node[anchor=west,font=\small\bfseries,text=crimson] at (12,132) {ANSWER KEY (presenter only)};
+  \node[anchor=north west,font=\normalsize,text=ink,text width=186mm] at (12,124) {
+  \textbf{2-way swaps only:} 2 transplants. Bilal $\leftrightarrow$ Farah.\\[3mm]
+  \textbf{2- and 3-way cycles:} 3 transplants. Hira$\to$Farah, Usman$\to$Ayesha, Rukhsana$\to$Bilal.\\[3mm]
+  \textbf{+ altruist chain (up to 3):} 6 transplants (everyone). The ring above, plus Kamran$\to$Zainab, Tariq$\to$Saima,
+  Asad$\to$Nadeem, and Sana$\to$waiting list.\\[3mm]
+  \textbf{Why the O patients are stuck without Kamran:} an O patient can receive only from an O donor. The only O donor
+  among the families is Tariq. He cannot give to his own daughter, and he gives only if Zainab receives a kidney first,
+  which only Kamran can provide.\\[3mm]
+  \textbf{Optional ending.} Give each classmate a 15\,cm piece of the red yarn: \emph{a silsila is only as long as the people who join it.}};
+\end{tikzpicture}
+\end{document}

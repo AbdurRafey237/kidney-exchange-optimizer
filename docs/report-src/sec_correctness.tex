@@ -1,0 +1,94 @@
+\section{Correctness arguments}\label{sec:correctness}
+
+\begin{lemma}[Canonical enumeration]\label{lem:canonical}
+\textsc{EnumerateCycles} (and its DFS version for $L\ge4$) outputs every simple directed cycle of length $2\le\ell\le L$ exactly once.
+\end{lemma}
+\begin{proof}
+\emph{Uniqueness.} A directed simple cycle of length $\ell$ has exactly $\ell$ rotations and one direction of traversal.
+Exactly one rotation starts at its minimum vertex $s$. The search from any other start $s'$ cannot produce it, because
+from $s'>s$ only vertices greater than $s'$ are visited, and $s$ is excluded. From $s'<s$, the cycle does not contain $s'$.
+\emph{Completeness.} Take the canonical rotation $s\to v_2\to\dots\to v_\ell\to s$, in which all $v_i>s$. For $\ell=2$,
+$A_{sv_2}=A_{v_2s}=1$ with $s<v_2$, which is the upper-triangle test. For $\ell=3$, $v_2\in J$, $v_3\in K$, $A_{v_2v_3}=1$
+and $v_2\ne v_3$, so the entry $(v_2,v_3)$ of $A[J,K]$ is reported. The DFS visits every path from $s$ through vertices
+greater than $s$ of length at most $L$, except those cut by the distance test. That test removes a vertex $w$ only if the
+shortest path from $w$ back to $s$ (ignoring the vertices already on the path, hence a \emph{lower} bound) already exceeds the
+remaining budget. No completion within the budget then exists, so no cycle is lost.
+\end{proof}
+
+\begin{lemma}[SCC pruning is safe]\label{lem:scc}
+Every arc of a directed cycle joins two vertices of the same strongly connected component.
+\end{lemma}
+\begin{proof}
+If $u\to v$ lies on a cycle, the rest of the cycle is a path from $v$ to $u$, so $u$ and $v$ reach each other.
+\end{proof}
+
+\begin{theorem}[Model correctness]\label{thm:model}
+The 0/1 solutions of \eqref{eq:cap}--\eqref{eq:flow} correspond one-to-one to feasible exchange plans, and \eqref{eq:obj}
+equals the plan's weight $W(S)$.
+\end{theorem}
+\begin{proof}
+($\Leftarrow$) Encode each chosen cycle by $z_c=1$, and each chain $a\to v_1\to\dots\to v_k$ by $y_{av_11}=1$ and
+$y_{v_{j}v_{j+1}(j+1)}=1$. Vertex-disjointness gives \eqref{eq:cap} and \eqref{eq:ndd}. A chain donor at position $j+1$
+received at position $j$, which gives \eqref{eq:flow}. Each position-$k$ arc leaves a vertex at BFS distance at most $k-1$
+from an altruist, so all its variables exist.
+($\Rightarrow$) Let $(z,y)$ be feasible. By \eqref{eq:cap} every pair receives at most once, from a cycle or from one chain arc.
+Inequality \eqref{eq:flow} says that pair $i$ donates at position $k+1$ only if it received at position $k$. Because it receives
+at most once, it donates at most once, and never if it lies in a chosen cycle. Starting from each $y_{aj1}=1$ (at most one per altruist by
+\eqref{eq:ndd}) and following the unique outgoing position-indexed arc yields a simple path of length at most $K$. Positions strictly
+increase, so no vertex repeats. The chosen cycles are disjoint from each other and from the chains by \eqref{eq:cap}. The weights add
+up recipient by recipient, so the objective values agree.
+\end{proof}
+
+\begin{theorem}[Column generation returns the full LP optimum]\label{thm:cg}
+When no cycle has positive reduced cost, the restricted LP value $\zlp$ equals the optimum of the LP relaxation over \emph{all} columns.
+\end{theorem}
+\begin{proof}
+Let $(\pi,\mu,\nu)\ge 0$ be optimal duals of the restricted master for \eqref{eq:cap}, \eqref{eq:ndd} and \eqref{eq:flow}.
+Every chain variable is in the master, so its dual constraint holds. A cycle column's dual constraint is
+$\sum_{v\in c}\pi_v\ge w_c$, i.e.\ $\rc_c\le 0$, which is exactly the stopping test. The duals are therefore feasible for the full dual,
+whose objective $\sum_v\pi_v+\sum_a\mu_a$ equals $\zlp$. By weak duality the full LP is at most $\zlp$, and it is at least
+$\zlp$ because the master is a restriction. Termination: each iteration adds at least one new column from the finite set $\C_L$.
+\end{proof}
+
+\begin{theorem}[Reduced-cost fixing certificate]\label{thm:fixing}
+Let $\zlp$ and $\rc$ be as in \cref{thm:cg}. Every integer solution $x$ that uses column $c$ satisfies $W(x)\le\zlp+\rc_c$.
+Hence columns with $\zlp+\rc_c<\tau$ appear in no solution of value at least $\tau$. In particular, if the MIP restricted to the
+surviving columns returns a plan of value at least $\tau-1$ (integral weights) or at least the incumbent (general weights), that
+plan is globally optimal.
+\end{theorem}
+\begin{proof}
+Write the LP in the form $\max\{w^\top x: Gx\le h,\ x\ge0\}$, where $G$ stacks \eqref{eq:cap}--\eqref{eq:flow} and $h\in\{0,1\}$.
+Let $\lambda\ge0$ be the optimal duals and $\rc=w-G^\top\lambda\le 0$ the reduced costs. For any feasible $x\ge 0$,
+\[
+w^\top x \;=\; \rc^\top x + \lambda^\top Gx \;\le\; \rc^\top x + \lambda^\top h \;=\; \rc^\top x + \zlp ,
+\]
+using $\lambda\ge0$, $Gx\le h$ and strong duality $\lambda^\top h=\zlp$. If $x$ is binary and $x_c=1$, then
+$\rc^\top x\le \rc_c$, because all other terms are $\le 0$. With integral weights every plan value is an integer, so
+proving that nothing reaches $z^{\mathrm{inc}}+1$ proves that $z^{\mathrm{inc}}$ is optimal.
+\end{proof}
+
+\begin{theorem}[Greedy is a $1/L$-approximation]\label{thm:greedy}
+Greedy packing in non-increasing weight order returns $W\ge\opt/L$ for cycles of length at most $L$.
+\end{theorem}
+\begin{proof}
+Charge each optimal cycle $o$ to the \emph{first} greedy cycle $g$ that intersects it. Such a $g$ exists, because otherwise
+greedy would have accepted $o$. When $g$ was chosen, $o$ was still available, so $w_g\ge w_o$. The optimal cycles are
+disjoint, so at most $|g|\le L$ of them can be charged to $g$. Hence $\opt=\sum_o w_o\le\sum_g L\,w_g=L\cdot W$.
+\end{proof}
+
+\paragraph{Local search terminates} Every accepted move strictly increases the objective. The objective takes finitely many
+values, so after finitely many moves no improving move remains.
+
+\paragraph{Empirical verification} Proofs establish correctness of the method; tests guard the implementation.
+\begin{itemize}
+  \item An exponential bitmask dynamic-programming oracle
+  \[ f(S)=\max\Big\{f(S\setminus v),\ \max_{X\ni v,\ X\subseteq S} \big(w(X)+f(S\setminus X)\big)\Big\},\qquad v=\min S, \]
+  shares no code with the solvers. It agrees with the ILP and with price-and-fix on 54 random instances each, covering every combination of $L\in\{2,3,4\}$ and
+  $K\in\{0,2,3\}$. It also agrees on 8 further instances under the fairness, failure-aware and combined objectives.
+  \item The enumerators match brute force over all ordered tuples for $L$ up to 5 (48 instances), with no duplicates.
+  \item Iterative Tarjan matches SciPy's strongly connected components on 25 random graphs.
+  \item Price-and-fix matches the full model on 12 realistic US and PK pools with and without chains, under each of three objectives (36 comparisons). PICEF matches explicit chain enumeration.
+  \item The classroom example of \cref{fig:example} is itself a test: 2, 3 and 6 transplants for the three rules.
+  \item Every solution in every experiment passes an independent validator (arcs exist, caps hold, no vertex is reused).
+\end{itemize}
+In total the suite contains \NumTests{} tests and all of them pass (target T6).

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kidney-exchange-optimizer"
+version = "1.0.0"
+description = "Provably optimal kidney paired-donation matching: exact price-and-fix solver, certified heuristics and Pakistan-calibrated experiments"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Abdur Rafey" }]
+requires-python = ">=3.10"
+keywords = ["kidney exchange", "kidney paired donation", "cycle packing", "integer programming", "column generation", "algorithms"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Mathematics",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = ["numpy>=1.26", "scipy>=1.11", "networkx>=3.0", "pandas>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "matplotlib>=3.7"]
+
+[project.urls]
+Repository = "https://github.com/AbdurRafey237/kidney-exchange-optimizer"
+
+[project.scripts]
+kidney-exchange = "kidney_exchange.__main__:main"
+
+[tool.setuptools]
+packages = ["kidney_exchange", "kidney_exchange.solvers"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

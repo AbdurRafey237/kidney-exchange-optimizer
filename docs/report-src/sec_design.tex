@@ -1,0 +1,165 @@
+\section{Algorithm design and selection (Module 2)}\label{sec:design}
+
+\subsection{Architecture}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\footnotesize,
+  stage/.style={box,minimum height=14mm,minimum width=25mm,align=center},
+  hot/.style={stage,draw=crimson,line width=1.1pt,fill=softred},
+  flow/.style={-{Stealth[length=2.2mm]},line width=0.8pt,draw=ink},
+  dflow/.style={flow,dashed},
+  lab/.style={font=\scriptsize\sffamily,text=muted,fill=white,inner sep=1.2pt}]
+  % main pipeline (row 1); centres 33 mm apart, so every gap is 8 mm
+  \node[stage] (data)  at (0,0)   {\textbf{1 Data}\\ PrefLib loader\\ PK/US generator};
+  \node[stage] (graph) at (33,0)  {\textbf{2 Graph}\\ bit matrix, CSR\\ Tarjan SCC prune};
+  \node[stage] (enum)  at (66,0)  {\textbf{3 Enumerate}\\ canonical cycles\\ $\le L$, vectorised};
+  \node[hot]   (solve) at (99,0)  {\textbf{4 Price-and-fix}\\ CG + duality fix\\ PICEF + MIP};
+  \node[stage] (val)   at (132,0) {\textbf{5 Validate}\\ independent\\ checker};
+  % stakeholder parameters (above)
+  \node[stage,fill=paper,minimum width=58mm,minimum height=9mm] (obj) at (99,20)
+       {\textbf{Stakeholder parameters}: $L$, $K$, $\beta$, $p$};
+  % row 2
+  \node[stage] (bound) at (33,-30)  {\textbf{Bounds}\\ Edmonds ($L{=}2$)\\ Hungarian ($L{=}\infty$)};
+  \node[stage] (heur)  at (99,-30)  {\textbf{Heuristics}\\ online and scarcity\\ greedy, local search};
+  \node[stage] (sim)   at (132,-30) {\textbf{6 Simulate}\\ failures, dynamic\\ arrivals};
+  % row-1 flow
+  \draw[flow] (data) -- (graph);
+  \draw[flow] (graph) -- (enum);
+  \draw[flow] (enum) -- (solve);
+  \draw[flow] (solve) -- (val);
+  \draw[flow] (obj) -- (solve);
+  % vertical links
+  \draw[flow] (graph) -- (bound);
+  \draw[flow] (val) -- (sim);
+  \draw[dflow] (heur) -- node[lab,right=1mm] {baseline} (solve);
+  % enumerate -> heuristics: down through the empty column, then right
+  \draw[flow] (enum.south) -- (66,-30) -- (heur.west);
+  \node[lab,anchor=east] at (65,-17) {cycles};
+  % bounds certify heuristics: route underneath
+  \draw[dflow] (bound.south) -- (33,-45) -- (94,-45) -- (94,-37);
+  \node[lab,anchor=north] at (63.5,-45.8) {certify};
+  % simulator re-solves each run: route underneath
+  \draw[dflow] (sim.south) -- (132,-45) -- (104,-45) -- (104,-37);
+  \node[lab,anchor=north] at (118,-45.8) {re-solve each run};
+\end{tikzpicture}
+\caption{\silsila{}'s interacting modules. The enumeration determines the solver's column set, so the cap $L$ changes
+memory, runtime and solution value together. The bounds certify the heuristics, and the dynamic simulator calls a solver
+once per matching run.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Choices against alternatives}
+
+\Cref{tab:alternatives} summarises each design decision. The most consequential decisions are discussed below.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{2.2cm} >{\RaggedRight\arraybackslash}p{3.3cm} L@{}}
+\toprule
+\textbf{Module} & \textbf{Chosen} & \textbf{Alternatives considered and why they lost} \\
+\midrule
+Graph store & Dense \texttt{bool} matrix + CSR view & \emph{Adjacency lists}: no $\bigO(1)$ arc test, no word-parallel row intersection. \emph{Sparse matrix only}: pools are 25\,\% dense, so sparsity saves nothing. \\
+Pruning & Tarjan SCC (iterative) & \emph{Kosaraju}: two passes and needs the transpose. \emph{No pruning}: every inter-component arc enters the cycle search. \\
+Cycle enumeration & Canonical min-vertex search; vectorised for $L\le 3$, DFS with BFS distance pruning for $L\ge4$ & \emph{Johnson's algorithm}: enumerates cycles of \emph{all} lengths and has no length bound. \emph{All ordered tuples}: $\bigO(n^L)$ and produces $L$ rotations of each cycle. \\
+Model for cycles & Cycle formulation & \emph{Edge formulation}: exponentially many path constraints and a weaker LP~\cite{constantino2013}. \emph{PIEF}: polynomial size but a larger LP, and no gain for $L=3$. \\
+Model for chains & PICEF (position-indexed) & \emph{Enumerated chains}: $\Theta(m\Delta^K)$ columns (measured in \cref{fig:picef}). \emph{Edge formulation}: weak relaxation and hard to make failure-aware. \\
+Exact method & \textbf{Price-and-fix} (CG + reduced-cost fixing) & \emph{Full model in HiGHS}: \NumCFfiveTwelve{}\,s at 512 pairs, too slow (\cref{fig:runtime}). \emph{Full branch-and-price}: much more code (branching in the pricing problem) with no benefit when the LP is this tight. \\
+Fast method & Online greedy; scarcity greedy + 1-out-2-in local search & \emph{Random greedy}: wastes scarce patients early. \emph{LP rounding}: needs the LP, which costs as much as the exact method. \\
+Certificates & Edmonds ($L{=}2$) and Hungarian ($L{=}\infty$) & \emph{LP bound only}: needs enumeration and an LP. \emph{No bound}: heuristic quality would be unknown. \\
+Population model & Bernstein alleles + Mendelian sampling & \emph{Independent ABO draws} (the US model): ignore that Pakistani donors must be relatives. \emph{Raw hospital data}: no public Pakistani KPD registry. \\
+\bottomrule
+\end{tabularx}
+\caption{Design choices, each justified against at least two alternatives.}
+\label{tab:alternatives}
+\end{table}
+
+\subsection{Bounded cycle enumeration}
+
+Each directed cycle is reported once, in its \emph{canonical rotation}, which starts at its smallest vertex. If every search
+that starts at $s$ may only visit vertices greater than $s$, each cycle is found exactly once (\cref{lem:canonical}).
+For $L\le 3$ the search collapses into one Boolean sub-matrix per start vertex. Let $J$ be the out-neighbours of $s$ and $K$
+its in-neighbours (both restricted to vertices greater than $s$). Then the 3-cycles $s\to j\to k\to s$ are exactly the true
+entries of $A[J,K]$ off the diagonal $j=k$. Numpy evaluates the sub-matrix with word-parallel operations
+(\cref{alg:enum}). This made enumeration of 30 million cycles take about one second.
+
+\begin{algorithm}[h]
+\caption{\textsc{EnumerateCycles}$(A, L)$ for $L\le 3$ (vectorised canonical enumeration)}\label{alg:enum}
+\KwIn{boolean adjacency $A\in\{0,1\}^{n\times n}$, cap $L\in\{2,3\}$}
+\KwOut{every directed cycle of length $\le L$, exactly once}
+$\ell \gets$ Tarjan-SCC labels of $A$;\ \ $A \gets A \wedge [\ell_u=\ell_v]$ \tcp*{drop arcs that lie on no cycle}
+$\C \gets \{(i,j) : i<j,\ A_{ij}\wedge A_{ji}\}$ \tcp*{2-cycles, one matrix op}
+\If{$L=3$}{
+  \For{$s \gets 1$ \KwTo $n$}{
+    $J \gets \{j>s : A_{sj}\}$;\ \ $K \gets \{k>s : A_{ks}\}$\;
+    \ForEach{$(j,k)$ with $A[J,K]_{jk}=1$ and $j\neq k$}{ $\C \gets \C \cup \{(s,j,k)\}$ \tcp*{$s\to j\to k\to s$}}
+  }
+}
+\Return $\C$
+\end{algorithm}
+
+\subsection{Price-and-fix: the exact solver}
+
+Passing all $|\C_3|$ columns to a branch-and-cut solver is correct but slow. HiGHS needed a median of \NumCFfiveTwelve{}\,s
+on 512-pair pools, which have about half a million columns each, although an optimal plan uses only about 160 of them. Price-and-fix
+avoids building the full model (\cref{alg:pricefix}).
+
+\begin{algorithm}[h]
+\caption{\textsc{PriceAndFix}$(D, L, K, w)$}\label{alg:pricefix}
+\KwIn{digraph $D$, caps $L,K$, weights $w$}
+\KwOut{an optimal plan and its certificate}
+$\C\gets$ \textsc{EnumerateCycles}$(A,L)$;\ \ $Y\gets$ PICEF chain arcs (BFS position pruning)\;
+$\mathcal{M}\gets$ one cycle of each length per start vertex \tcp*{small seed master}
+\Repeat(\tcp*[f]{column generation}){no cycle has $\rc_c>0$}{
+  solve the LP over columns $\mathcal{M}\cup Y$; read the duals $\pi_v\ge 0$ of \eqref{eq:cap}\;
+  $\rc_c \gets w_c-\sum_{v\in c}\pi_v$ for every $c\in\C$ \tcp*{one vectorised pass}
+  add the (up to 2000) cycles with the largest $\rc_c>0$ to $\mathcal{M}$\;
+}
+$\zlp\gets$ LP value \tcp*{$=$ full LP optimum, an upper bound}
+$\mathcal{T}\gets\{c\in\mathcal{M}:\rc_c=0\}$;\ \ $x^{\mathrm{inc}}\gets$ MIP over $\mathcal{T}\cup Y$ \tcp*{incumbent}
+$\tau\gets z(x^{\mathrm{inc}})+1$ if weights are integral, else $z(x^{\mathrm{inc}})$\;
+\eIf{$\zlp<\tau$}{\Return $x^{\mathrm{inc}}$ \tcp*{proven optimal by the LP bound}}{
+  $\mathcal{S}\gets\{c\in\C: \zlp+\rc_c\ge\tau\}$ \tcp*{\cref{thm:fixing}: all other columns are useless}
+  \Return best of $x^{\mathrm{inc}}$ and MIP over $\mathcal{S}\cup\mathcal{T}\cup Y$\;
+}
+\end{algorithm}
+
+Three properties make this fast in practice. \textbf{(1)} The cycle-formulation LP is extremely tight. In every one of
+the \NumInstances{} PrefLib pools, $\lfloor\zlp\rfloor$ equalled the optimum. \textbf{(2)} Pricing needs no search, only a gather
+and a subtraction over the stored cycles, so each iteration costs $\bigO(|\C|L)$ with tiny constants.
+\textbf{(3)} The LP optimum is highly \emph{degenerate}: hundreds of thousands of cycles have reduced cost exactly zero.
+The incumbent MIP therefore uses only the zero-reduced-cost columns that column generation actually found. These are a few
+thousand columns, and on every benchmark pool they already contained an optimal plan.
+
+\subsection{Heuristics and certificates}
+
+\paragraph{Online greedy} This heuristic needs no enumeration. It visits patients from the scarcest (lowest degree)
+upwards. For a free patient $v$ it reads the free 3-cycles through $v$ from the sub-matrix $A[\mathrm{out}(v),\mathrm{in}(v)]$,
+picks the one whose partners have the lowest total degree, and falls back to a 2-cycle. It needs $\bigO(n^2)$ bits of memory
+and runs in \NumOnlineTwoK{}\,s at 2{,}048 pairs.
+
+\paragraph{Scarcity greedy + local search} Sort the enumerated cycles by (weight $\downarrow$, total vertex degree $\uparrow$)
+and accept each cycle that is disjoint from those already accepted. Local search then repeatedly removes one chosen cycle and
+inserts one or two disjoint cycles that use its vertices and free vertices, whenever the weight strictly increases. An
+inverted index (vertex $\to$ cycles, built by counting sort) finds the candidates.
+
+\paragraph{Certificates} Edmonds' blossom algorithm (\cref{prop:poly}a) gives the 2-way optimum, a lower bound for every $L$.
+The Hungarian assignment (\cref{prop:poly}b) gives $\opt_\infty\ge\opt_L$. Any plan of value $z$ is therefore within
+$1-z/\opt_\infty$ of optimal. This is proven in polynomial time and never needs the NP-hard problem to be solved.
+
+\subsection{Pakistan-calibrated pool generator}\label{sec:generator}
+Saidman et al.~\cite{saidman2006} built a clinically calibrated generator from US data. It draws patient and donor ABO
+independently, uses three PRA bands (70.2\,\% low, 20\,\% medium, 9.8\,\% high, with crossmatch-positive probabilities 0.05,
+0.45 and 0.90), and adds extra sensitisation for wives who receive from their husbands. This generator produced the PrefLib
+benchmark. \silsila{} reproduces it exactly and extends it in two ways.
+\begin{enumerate}
+  \item \textbf{Pakistani ABO frequencies.} Data from Pakistani blood donors give B 34.8\,\%, O 31.0\,\%, A 24.2\,\% and
+        AB 9.9\,\%~\cite{jmas2023}. This differs sharply from the US model's O 48.1\,\% and B 14.3\,\%. Bernstein's method gives
+        the allele frequencies $(r,p,q)=(\sqrt{O},\,1-\sqrt{B+O},\,1-\sqrt{A+O})$, normalised. Their Hardy--Weinberg phenotypes
+        reproduce the observed table to within 2\,\% (tested).
+  \item \textbf{Related donors share genes.} Pakistani law makes most donors siblings, parents or children. For these
+        relations we sample \emph{genotypes} from the allele frequencies and pass one allele from each parent down Mendelian
+        lines, so siblings share a blood group far more often than strangers do (tested). The relationship mix follows a PKLI
+        Lahore donor study (brother--sister 34.1\,\%, wife--husband 24.4\,\%)~\cite{jpma2024}. The remainder is split
+        between parent--offspring and other relatives; this split is an assumption, and it is varied in \cref{sec:results}.
+\end{enumerate}

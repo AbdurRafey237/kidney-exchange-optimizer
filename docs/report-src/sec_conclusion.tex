@@ -1,0 +1,34 @@
+\section{Conclusions and recommendations}\label{sec:conclusion}
+
+The kidney-exchange clearing problem sits between two polynomial problems: matching ($L=2$) and assignment ($L=\infty$).
+The version hospitals actually need ($L=3$) is NP-hard, which this report proved by a short reduction from 3-dimensional
+matching. \silsila{} handles this hard core without giving up optimality. It combines canonical bounded-cycle
+enumeration, Tarjan pruning, column generation, an LP-duality fixing certificate and a position-indexed chain model. On every
+one of the \NumInstances{} PrefLib benchmark pools it returned a proven optimum: in about one second at 512 pairs, where the
+full model in a modern solver needs minutes, and in under a minute at 2{,}048 pairs with tens of millions of candidate
+cycles. Two polynomial algorithms bound the answer from both sides, and on large pools they are within
+\NumUBGapLarge{}\,\% of each other. Every heuristic answer therefore carries a proof of its quality.
+
+The Pakistan-specific model adds three findings. Pakistan's B-rich blood-group mix
+makes donor swaps \emph{easier} than in the US-calibrated benchmark. The legal requirement for related donors makes more pairs
+compatible directly, but it concentrates highly sensitised patients in the exchange pool. Small pools, where any Pakistani
+programme will start, depend most on 3-way cycles.
+
+\paragraph{Recommendations for a Pakistani paired-donation programme}
+\begin{enumerate}
+  \item \textbf{Run one national pool and clear it with an exact, auditable optimiser.} Fast heuristics lose 5--15\,\% of
+        transplants. Exact clearing takes seconds and proves its answer, which supports transparency towards the
+        Medical Transplantation Regulatory Authority.
+  \item \textbf{Allow 3-way cycles from the start.} Two-way swaps alone reach only \NumMatchSixtyFour{}\,\% of the optimum in
+        64-pair pools, while 4-way cycles add almost nothing (\cref{fig:caps}).
+  \item \textbf{Protect highly sensitised patients with a fairness weight.} With $\beta=1$ their transplants rise by \NumFairGainOne{}\,\%
+        for a total cost of \NumFairPriceOne{}\,\%.
+  \item \textbf{Match weekly or monthly.} The total number of transplants is unchanged, and families wait weeks less (\cref{tab:dynamic}).
+  \item \textbf{Treat altruistic chains as a policy question, informed by data.} Chains add about \NumChainGainPK{} transplants per 100
+        pairs. Whether a strictly regulated altruist pathway is compatible with anti-trafficking safeguards is for society and the
+        regulator to decide. \silsila{} makes the stakes measurable.
+\end{enumerate}
+
+\paragraph{Future work} Natural extensions are re-optimisation after failures (recourse), HLA-aware crossmatch modelling
+for related donors, a pricing routine that searches for cycles on the fly instead of storing them (for $L\ge4$ or very large pools),
+and validation on real data as a Pakistani registry emerges.
