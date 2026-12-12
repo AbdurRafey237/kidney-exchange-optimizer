@@ -325,7 +325,7 @@ N["recs"] = [
     ["Allow 3-way cycles from day one",
      f"Small pools need them most: 2-way swaps find only {g_('NumMatchSixtyFour')}% of the optimum at 64 pairs."],
     ["Give highly sensitised patients a fairness weight",
-     f"β = 1: +{g_('NumFairGainOne')}% transplants for them, −{g_('NumFairPriceOne')}% overall."],
+     f"β = 0.25: +{g_('NumFairGainQuarter')}% transplants for them, at no measurable cost overall."],
     ["Match every week or month, not every quarter",
      f"Same number of transplants; mean wait {g_('NumDynWeekWait')} instead of {g_('NumDynQuarterWait')} weeks."],
     ["Debate a tightly regulated altruist pathway",

@@ -251,7 +251,7 @@
   ],
   [
    "Give highly sensitised patients a fairness weight",
-   "\u03b2 = 1: +19% transplants for them, \u22120.1% overall."
+   "\u03b2 = 0.25: +19% transplants for them, at no measurable cost overall."
   ],
   [
    "Match every week or month, not every quarter",

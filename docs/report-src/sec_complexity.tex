@@ -1,19 +1,19 @@
 \section{Complexity analysis (Module 3)}\label{sec:complexity}
 
-Let $n$ be the number of pairs, $m$ the number of altruists, $|A|$ the number of arcs, $\Delta$ the maximum degree, $L$ and
-$K$ the caps, and $|\C|$ the number of enumerated cycles. Saidman-type pools have an arc probability $\rho\approx0.25$ that does
-not depend on $n$, so $|A|=\Theta(\rho n^2)$ and $\Delta=\Theta(\rho n)$. The expected numbers of 2- and 3-cycles are then
-$\Theta(\rho_2 n^2)$ and $\Theta(\rho_3 n^3)$, and in general $|\C_L|=\bigO(n\Delta^{L-1})$.
+For Saidman-type pools (arc probability $\rho\approx0.25$, independent of the number of pairs $n$), $|A|=\Theta(\rho n^2)$
+and the maximum degree $\Delta=\Theta(\rho n)$. The expected numbers of 2- and 3-cycles are thus $\Theta(\rho^2 n^2)$ and
+$\Theta(\rho^3 n^3)$. Generally, $|\C_L|=\bigO(n\Delta^{L-1})$. \Cref{tab:complexity} gives the time and space of every
+component.
 
 \begin{table}[!htbp]
-\centering\small
+\centering\footnotesize\renewcommand{\arraystretch}{1.05}
 \begin{tabularx}{\textwidth}{@{}l L l@{}}
 \toprule
 \textbf{Component} & \textbf{Time} & \textbf{Space} \\
 \midrule
 Pool generation / loading & $\bigO(n^2)$ (dense matrix) & $\bigO(n^2)$ bits \\
 Tarjan SCC (iterative) & $\bigO(n+|A|)$ & $\bigO(n)$ \\
-Enumeration, $L\le 3$ & $\bigO\big(n^2+\sum_s |J_s||K_s|\big)=\bigO(n\Delta^2)$, word-parallel & $\bigO(|\C|L)$ \\
+Enumeration, $L\le 3$ & $\bigO\big(n^2+\sum_s |J_s||I_s|\big)=\bigO(n\Delta^2)$, word-parallel & $\bigO(|\C|L)$ \\
 Enumeration, $L\ge 4$ (DFS) & $\bigO\big(n(n^2+\Delta^{L-1})\big)$ & $\bigO(|\C|L+n)$ \\
 CG iteration: pricing & $\bigO(|\C|L)$ (one gather + subtract per vertex position) & $\bigO(|\C|)$ \\
 CG iteration: master LP & polynomial (interior point); simplex in practice & $\bigO(L|\mathcal M|+|Y|)$ nonzeros \\
@@ -27,26 +27,29 @@ Hungarian cycle cover ($L=\infty$) & $\bigO((n+m)^3)$ & $\bigO((n+m)^2)$ \\
 Validator & $\bigO(n+\sum_{e\in S}|e|)$ & $\bigO(n)$ \\
 \bottomrule
 \end{tabularx}
-\caption{Time and space of every component. $J_s$ and $K_s$ are the out- and in-neighbours of $s$ that are greater than $s$.
+\caption{Time and space of every component. $J_s$ and $I_s$ are the out- and in-neighbours of $s$ that are greater than $s$.
 $\mathcal M$ and $\mathcal T$ are the master and tight column sets, and $R_g$ is the number of candidate cycles for chosen cycle $g$.}
 \label{tab:complexity}
 \end{table}
 
-\paragraph{The exact solver end to end} For $L=3$ on dense pools, enumeration costs $\Theta(n^3)$ word operations and produces
-$\Theta(n^3)$ cycles. With $T$ column-generation iterations, pricing costs $\bigO(Tn^3)$. Each master LP has $n+m$ capacity
-rows and a number of columns that grows by at most $B=2{,}000$ per iteration. The final MIP is NP-hard in the worst case.
-Because the LP bound is tight, the observed behaviour is polynomial: $T$ was between 2 and 17 on every benchmark pool, and the
-final MIP was solved at the root node.
+\paragraph{The exact solver end to end} For $L=3$ and dense pools, cycle enumeration requires $\Theta(n^3)$ word operations
+and produces $\Theta(n^3)$ cycles. With $T$ iterations of column generation, pricing requires $\bigO(Tn^3)$ operations. Each
+restricted master LP has $n+m$ capacity rows. The number of columns in the restricted master increases by at most $B=2{,}000$
+per column generation iteration. The final MIP is NP-hard in the worst case. However, since the LP bound was tight on every
+benchmark pool, the observed behaviour was polynomial. On every benchmark pool, $T$ was between \NumCGmin{} and \NumCGmax{}.
+Moreover, the final MIP was solved at the root node (without needing to branch).
 
-\paragraph{Space is the binding resource} The enumerated cycle list is the largest object: $|\C|\cdot L\cdot 4$ bytes,
-$\approx\NumCycleMemTwoK{}$\,MB at $n=2{,}048$. This is the \emph{memory versus runtime} trade-off of the design. Storing all
-cycles makes pricing a cheap vectorised pass instead of a fresh search in every iteration. Without storage, pricing would be a
-dual-weighted longest-cycle search per vertex, saving memory but costing a search per iteration. Under a tight memory budget the
-online greedy needs only the $n^2$-bit matrix (512\,KB at $n=2{,}048$).
+\paragraph{Space is the binding resource} The largest object is the list of enumerated cycles. Its size is
+$|\C|\times L\times4$ bytes. For $n=2{,}048$, this equates to up to $\approx\NumCycleMemTwoK{}$\,MB. This reflects the balance
+between memory use and computational time in our design. Without storing the enumerated cycles, pricing would require
+performing a separate dual-weighted longest-cycle search for each vertex (saving memory, but requiring a search in each column
+generation iteration). When memory is limited, the online greedy approach only needs to store the $n^2$-bit matrix (equivalent
+to 512\,KB for $n=2{,}048$).
 
-\paragraph{Theory versus measurement} \Cref{fig:cycles} fits $\log(\text{count})$ against $\log n$ on the PrefLib pools. The
-2-cycle count grows with exponent \NumExpTwo{} and the 3-cycle count with exponent \NumExpThree{}, matching the predicted
-$\Theta(n^2)$ and $\Theta(n^3)$. Enumeration time grows with exponent \NumExpEnum{}, below the $\Theta(n^3)$ operation count,
-because numpy's per-row work is bit-parallel and has a large fixed overhead at small $n$. The whole exact solver grows with
-exponent \NumExpExact{}. This is polynomial behaviour on an NP-hard problem, made possible by the tight LP relaxation and the
-fixing certificate.
+\enlargethispage{\baselineskip}
+\paragraph{Theory versus measurement} \Cref{fig:cycles} plots $\log(\text{count})$ against $\log n$ for the PrefLib test pools.
+The 2- and 3-cycle counts scale with exponents of \NumExpTwo{} and \NumExpThree{}, respectively -- agreeing with the predicted
+$\Theta(n^2)$ and $\Theta(n^3)$. Enumeration time scales with exponent \NumExpEnum{} -- less than the $\Theta(n^3)$ operation
+count -- since NumPy performs bit-parallel processing per row and has a large fixed overhead at small $n$. Overall, the complete
+exact solver scales with exponent \NumExpExact{}. This is polynomial behaviour in practice on an NP-hard problem. It is enabled
+by both the tight LP bound and the reduced-cost fixing certificate.

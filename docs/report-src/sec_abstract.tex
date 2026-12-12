@@ -1,24 +1,31 @@
-Pakistan sees an estimated 100--150 new cases of end-stage kidney disease per million people every year,
-but performs only 4--5 transplants per million~\cite{zafar2023,siut2013}. Its law allows only close relatives
-and spouses to donate, so a patient whose relative is medically incompatible usually stays on dialysis.
-\emph{Kidney paired donation} (KPD) lets such pairs swap donors. Pakistan carried out its first swap in 2022~\cite{pkli2025},
-and public hospitals are now building swap programmes~\cite{dawn2026}. Deciding \emph{which} swaps to perform is the
-\emph{kidney-exchange clearing problem}. With 2-way swaps only it is a polynomial matching problem, and with
-unbounded cycles it is an assignment problem. With the 3-way cycles that real programmes need for logistic
-reasons, it is NP-hard. This report gives a short new reduction from 3-dimensional matching that proves this.
+An estimated 100--150 new patients develop end-stage kidney disease per million people in Pakistan each year. Only 4--5
+transplants are performed per million~\cite{zafar2023,siut2013}. Pakistan's legislation limits donation to close family members
+and spouses. Typically, where a relative is not compatible with a patient, dialysis continues. \emph{Kidney paired donation}
+(KPD) allows incompatible pairs to exchange donors. Pakistan performed its first kidney paired donation exchange in
+2022~\cite{pkli2025}. Hospitals are now establishing their own kidney paired donation schemes~\cite{dawn2026}. Finding suitable
+exchanges to perform constitutes the \emph{kidney exchange clearing problem}. With just 2-way exchanges, the problem can be solved
+as a polynomial matching problem. With unlimited-length cycles, it becomes an assignment problem. With the 3-way cycles required
+by real schemes (for logistical reasons), however, it becomes NP-hard. Here we present a novel short reduction from
+3-dimensional matching to establish this.
 
-This report presents \silsila{}, a complete clearing engine. A vectorised, canonical bounded-cycle enumerator,
-together with Tarjan pruning, generates all candidate swaps. Column generation solves the linear relaxation while
-building only about 0.1\,\% of the cycles as columns. The LP bound, together with an LP-duality \emph{reduced-cost fixing}
-argument, reduces the integer problem to a small set of columns and proves the final plan optimal. Altruist-started chains use the polynomial position-indexed (PICEF) formulation. Fast
-heuristics (an enumeration-free online greedy, a scarcity greedy with a proven $1/3$ guarantee and local search) are
-certified by a polynomial sandwich: Edmonds matching from below and a Hungarian cycle cover from above.
+\silsila{} provides a complete solution to the kidney exchange clearing problem. After Tarjan's algorithm has pruned the
+compatibility graph, candidate exchanges are generated using a vectorised canonical algorithm for enumerating limited-length
+cycles. Column generation is employed to solve the linear programming (LP) relaxation, generating only around 0.1\,\% of the
+possible cycles as columns. Using this LP bound and an LP-duality-based argument for fixing variables (\emph{reduced-cost
+fixing}), the integer problem is reduced to a small subset of columns. The final plan is thereby proved optimal. Altruistically
+initiated chains are handled using the polynomial position-indexed chain formulation (PICEF). Fast heuristics -- including an
+enumeration-free online greedy approach, a greedy approach with a guaranteed $1/3$ performance bound and local search -- are
+supported by the polynomial sandwich formed by lower (Edmonds matching) and upper (Hungarian cycle cover) bounds.
 
-On all \NumInstances{} pools of the PrefLib kidney benchmark (16--2{,}048 pairs), \silsila{} returned a
-\emph{proven optimum} every time. A 512-pair pool took a median of \NumPFfiveTwelve{}\,s. Handing the
-full cycle formulation to the HiGHS solver took \NumCFfiveTwelve{}\,s on the same kind of pool. A 2{,}048-pair pool,
-with \NumCyclesTwoK{} million candidate cycles, took \NumPFtwoK{}\,s. A Pakistan-calibrated generator draws blood
-groups with Mendelian inheritance for related donors. Its results show that an optimal exchange would raise the share of Pakistani patients with a willing relative who
-receive a kidney from \NumPKDirectPk{}\,\% to \NumPKAllPk{}\,\%. They also show that 3-way cycles matter most in small pools,
-and that the legal requirement for related donors changes who enters the pool. Further experiments quantify the price of fairness for highly sensitised patients, the
-value of failure-aware planning and the effect of matching frequency on waiting time.
+For all \NumInstances{} pools in the PrefLib kidney exchange benchmark (with between 16 and 2{,}048 patient--donor pairs),
+\silsila{} identified \emph{provably} optimal solutions. For 512-pair pools, the median time to do this was just
+\NumPFfiveTwelve{} seconds. By contrast, passing the full set of cycles to the HiGHS optimisation solver took a median of
+\NumCFfiveTwelve{} seconds for pools of the same size. For 2{,}048-pair pools (with \NumCyclesTwoK{} million candidate cycles on
+average), \silsila{} took a median of \NumPFtwoK{} seconds. Pakistan-specific software has also been developed to generate
+donor blood groups according to Mendelian rules for related donors. Its results show that an optimal exchange
+strategy would increase the proportion of Pakistani patients with a willing relative who receive a kidney from
+\NumPKDirectPk{}\,\% to \NumPKAllPk{}\,\%. They also show that 3-way cycles are particularly important for small pools.
+Further, the legal requirement that donations must come from related donors influences who joins kidney exchange pools.
+Additional studies assess the cost of achieving fair exchanges for highly sensitised patients. They also examine the benefits
+of taking possible exchange failures into account in planning. Finally, they analyse how the frequency of matching affects
+patient waiting times.

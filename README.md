@@ -18,8 +18,8 @@ because every operation in a ring happens on the same day, and that cap makes th
 **NP-hard**. The solver here still returns proven optima in seconds on realistic pools.
 
 > Course project, *Design & Analysis of Algorithms* (complex engineering problem). The full report
-> ("Silsila: provably optimal kidney exchange for Pakistan"), the presentation and a classroom demo
-> kit are in [`docs/`](docs).
+> ("Silsila: provably optimal kidney exchange for Pakistan"), the presentation, a classroom demo
+> kit and our research notes ([`Research&Notes.docx`](docs/Research%26Notes.docx)) are in [`docs/`](docs).
 
 ---
 
@@ -200,7 +200,7 @@ scripts/            benchmark download
 data/preflib_small/ bundled PrefLib sample (pools of up to 256 pairs)
 results/            raw CSV results, summary.json, numbers.json
 figures/            report figures (PDF) and presentation figures (PNG)
-docs/               report (PDF + LaTeX source), presentation, classroom kit
+docs/               report (PDF + LaTeX source), presentation, classroom kit, research notes
 ```
 
 ## Data

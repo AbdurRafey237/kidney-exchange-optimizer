@@ -51,7 +51,8 @@ once per matching run.}
 
 \subsection{Choices against alternatives}
 
-\Cref{tab:alternatives} summarises each design decision. The most consequential decisions are discussed below.
+Key aspects of \silsila{}'s design are summarised in \cref{tab:alternatives}, and \cref{fig:pipeline} shows how its modules
+interact. Below we discuss some key design choices.
 
 \begin{table}[!htbp]
 \centering\small
@@ -76,12 +77,13 @@ Population model & Bernstein alleles + Mendelian sampling & \emph{Independent AB
 
 \subsection{Bounded cycle enumeration}
 
-Each directed cycle is reported once, in its \emph{canonical rotation}, which starts at its smallest vertex. If every search
-that starts at $s$ may only visit vertices greater than $s$, each cycle is found exactly once (\cref{lem:canonical}).
-For $L\le 3$ the search collapses into one Boolean sub-matrix per start vertex. Let $J$ be the out-neighbours of $s$ and $K$
-its in-neighbours (both restricted to vertices greater than $s$). Then the 3-cycles $s\to j\to k\to s$ are exactly the true
-entries of $A[J,K]$ off the diagonal $j=k$. Numpy evaluates the sub-matrix with word-parallel operations
-(\cref{alg:enum}). This made enumeration of 30 million cycles take about one second.
+Each directed cycle is uniquely recorded in its \emph{canonical form} (starting with the smallest vertex in the cycle). If each
+search that starts at a vertex $s$ may only progress to vertices larger than $s$, each cycle is identified exactly once
+(\cref{lem:canonical}). For $L\le3$, searches from different start vertices yield separate Boolean submatrices. Let $J$ and $I$
+be the out- and in-neighbour sets, respectively, of a start vertex $s$ (restricted to vertices larger than $s$). Exactly those
+3-cycles of the form $s\to j\to i\to s$ (with $j\ne i$) correspond to off-diagonal true entries in the submatrix $A[J,I]$.
+NumPy efficiently processes this submatrix using word-level operations (\cref{alg:enum}). This enabled rapid enumeration (in
+around 1 second) of 30 million cycles.
 
 \begin{algorithm}[h]
 \caption{\textsc{EnumerateCycles}$(A, L)$ for $L\le 3$ (vectorised canonical enumeration)}\label{alg:enum}
@@ -91,8 +93,8 @@ $\ell \gets$ Tarjan-SCC labels of $A$;\ \ $A \gets A \wedge [\ell_u=\ell_v]$ \tc
 $\C \gets \{(i,j) : i<j,\ A_{ij}\wedge A_{ji}\}$ \tcp*{2-cycles, one matrix op}
 \If{$L=3$}{
   \For{$s \gets 1$ \KwTo $n$}{
-    $J \gets \{j>s : A_{sj}\}$;\ \ $K \gets \{k>s : A_{ks}\}$\;
-    \ForEach{$(j,k)$ with $A[J,K]_{jk}=1$ and $j\neq k$}{ $\C \gets \C \cup \{(s,j,k)\}$ \tcp*{$s\to j\to k\to s$}}
+    $J \gets \{j>s : A_{sj}\}$;\ \ $I \gets \{i>s : A_{is}\}$\;
+    \ForEach{$(j,i)$ with $A[J,I]_{ji}=1$ and $j\neq i$}{ $\C \gets \C \cup \{(s,j,i)\}$ \tcp*{$s\to j\to i\to s$}}
   }
 }
 \Return $\C$
@@ -100,9 +102,9 @@ $\C \gets \{(i,j) : i<j,\ A_{ij}\wedge A_{ji}\}$ \tcp*{2-cycles, one matrix op}
 
 \subsection{Price-and-fix: the exact solver}
 
-Passing all $|\C_3|$ columns to a branch-and-cut solver is correct but slow. HiGHS needed a median of \NumCFfiveTwelve{}\,s
-on 512-pair pools, which have about half a million columns each, although an optimal plan uses only about 160 of them. Price-and-fix
-avoids building the full model (\cref{alg:pricefix}).
+Whilst correct, passing all $|\C_3|$ columns to a branch-and-cut solver is slow. For example, HiGHS took a median of
+\NumCFfiveTwelve{} seconds to solve 512-pair pools (which each contain around half a million columns). However, an optimal
+solution uses only around 160 of these columns. \silsila{} avoids having to process all columns (\cref{alg:pricefix}).
 
 \begin{algorithm}[h]
 \caption{\textsc{PriceAndFix}$(D, L, K, w)$}\label{alg:pricefix}
@@ -124,42 +126,49 @@ $\tau\gets z(x^{\mathrm{inc}})+1$ if weights are integral, else $z(x^{\mathrm{in
 }
 \end{algorithm}
 
-Three properties make this fast in practice. \textbf{(1)} The cycle-formulation LP is extremely tight. In every one of
-the \NumInstances{} PrefLib pools, $\lfloor\zlp\rfloor$ equalled the optimum. \textbf{(2)} Pricing needs no search, only a gather
-and a subtraction over the stored cycles, so each iteration costs $\bigO(|\C|L)$ with tiny constants.
-\textbf{(3)} The LP optimum is highly \emph{degenerate}: hundreds of thousands of cycles have reduced cost exactly zero.
-The incumbent MIP therefore uses only the zero-reduced-cost columns that column generation actually found. These are a few
-thousand columns, and on every benchmark pool they already contained an optimal plan.
+Three features help to ensure rapid execution. First, the LP relaxation of the cycle formulation is very tight. For all
+\NumInstances{} PrefLib pools, $\lfloor\zlp\rfloor$ equalled the optimal value. Second, pricing does not require searching --
+simply gathering and subtracting values over the previously recorded cycles. Each iteration thus has a low computational cost
+($\bigO(|\C|L)$ with very small constants). Third, the LP solution is highly \emph{degenerate} -- with hundreds of thousands of
+cycles having exactly zero reduced cost. Consequently, only those columns (found by column generation) with zero reduced cost
+are used by the incumbent mixed-integer programme (MIP). For all benchmark pools, an optimal solution was already present in
+this subset of columns.
 
 \subsection{Heuristics and certificates}
 
-\paragraph{Online greedy} This heuristic needs no enumeration. It visits patients from the scarcest (lowest degree)
-upwards. For a free patient $v$ it reads the free 3-cycles through $v$ from the sub-matrix $A[\mathrm{out}(v),\mathrm{in}(v)]$,
-picks the one whose partners have the lowest total degree, and falls back to a 2-cycle. It needs $\bigO(n^2)$ bits of memory
-and runs in \NumOnlineTwoK{}\,s at 2{,}048 pairs.
+\paragraph{Online greedy} This heuristic does not require cycle enumeration. Starting with the scarcest (lowest-degree)
+patients, for each free patient $v$ it identifies all free 3-cycles involving $v$ (from the submatrix
+$A[\mathrm{out}(v),\mathrm{in}(v)]$). Of these, it selects the cycle whose partners have the lowest combined degree. If
+necessary, it reverts to using 2-cycles. Only $\bigO(n^2)$ bits of memory are needed. Execution time for 2{,}048-pair pools
+was just \NumOnlineTwoK{} seconds.
 
-\paragraph{Scarcity greedy + local search} Sort the enumerated cycles by (weight $\downarrow$, total vertex degree $\uparrow$)
-and accept each cycle that is disjoint from those already accepted. Local search then repeatedly removes one chosen cycle and
-inserts one or two disjoint cycles that use its vertices and free vertices, whenever the weight strictly increases. An
-inverted index (vertex $\to$ cycles, built by counting sort) finds the candidates.
+\paragraph{Scarcity greedy + local search} Cycles are sorted (by decreasing weight, then increasing total vertex degree) and
+accepted if they are vertex-disjoint from previously accepted cycles. Then, local search repeatedly replaces a selected cycle
+with one or two vertex-disjoint cycles (which use vertices of the replaced cycle and free vertices) whenever this strictly
+increases the weight. An inverted index (mapping vertices to cycles) is constructed using counting sort to identify suitable
+replacement cycles.
 
-\paragraph{Certificates} Edmonds' blossom algorithm (\cref{prop:poly}a) gives the 2-way optimum, a lower bound for every $L$.
-The Hungarian assignment (\cref{prop:poly}b) gives $\opt_\infty\ge\opt_L$. Any plan of value $z$ is therefore within
-$1-z/\opt_\infty$ of optimal. This is proven in polynomial time and never needs the NP-hard problem to be solved.
+\paragraph{Certificates} Edmonds' blossom algorithm (\cref{prop:poly}a) finds the optimal 2-way solution, which is a lower bound
+on $\opt_L$ for every $L$. The Hungarian assignment (\cref{prop:poly}b) provides an upper bound, $\opt_\infty\ge\opt_L$. Thus,
+any solution of value $z$ is within $1-z/\opt_\infty$ of optimal. Polynomial-time algorithms achieve this without ever needing
+to solve the (NP-hard) underlying problem.
 
 \subsection{Pakistan-calibrated pool generator}\label{sec:generator}
-Saidman et al.~\cite{saidman2006} built a clinically calibrated generator from US data. It draws patient and donor ABO
-independently, uses three PRA bands (70.2\,\% low, 20\,\% medium, 9.8\,\% high, with crossmatch-positive probabilities 0.05,
-0.45 and 0.90), and adds extra sensitisation for wives who receive from their husbands. This generator produced the PrefLib
-benchmark. \silsila{} reproduces it exactly and extends it in two ways.
+Saidman et al.~\cite{saidman2006} developed a clinically calibrated model based on US data. Patient and donor ABO types are
+sampled independently. Three PRA bands are used (70.2\,\%, 20\,\% and 9.8\,\% low, medium and high, respectively), with
+corresponding probabilities of a positive crossmatch of 0.05, 0.45 and 0.90. Extra sensitisation is added for wives receiving
+from their husbands. This model was used to create the PrefLib benchmark. \silsila{} not only replicates this model but also
+extends it in two ways.
 \begin{enumerate}
-  \item \textbf{Pakistani ABO frequencies.} Data from Pakistani blood donors give B 34.8\,\%, O 31.0\,\%, A 24.2\,\% and
-        AB 9.9\,\%~\cite{jmas2023}. This differs sharply from the US model's O 48.1\,\% and B 14.3\,\%. Bernstein's method gives
-        the allele frequencies $(r,p,q)=(\sqrt{O},\,1-\sqrt{B+O},\,1-\sqrt{A+O})$, normalised. Their Hardy--Weinberg phenotypes
-        reproduce the observed table to within 2\,\% (tested).
-  \item \textbf{Related donors share genes.} Pakistani law makes most donors siblings, parents or children. For these
-        relations we sample \emph{genotypes} from the allele frequencies and pass one allele from each parent down Mendelian
-        lines, so siblings share a blood group far more often than strangers do (tested). The relationship mix follows a PKLI
-        Lahore donor study (brother--sister 34.1\,\%, wife--husband 24.4\,\%)~\cite{jpma2024}. The remainder is split
-        between parent--offspring and other relatives; this split is an assumption, and it is varied in \cref{sec:results}.
+  \item \textbf{Pakistani ABO distribution.} Blood donor data from Pakistan give B: 34.8\,\%, O: 31.0\,\%, A: 24.2\,\% and
+        AB: 9.9\,\%~\cite{jmas2023}. This is very different to the US model (O: 48.1\,\%, B: 14.3\,\%). Bernstein's method
+        derives the allele frequencies $(f_O,f_A,f_B)=(\sqrt{O},\,1-\sqrt{B+O},\,1-\sqrt{A+O})$ (normalised). Phenotype
+        distributions generated from these allele frequencies (under Hardy--Weinberg equilibrium) replicate the observed data to
+        within 2\,\% (tested).
+  \item \textbf{Related donors.} Most donors in Pakistan are related to their patient (siblings, parents and children). We
+        sample \emph{genotypes} from the allele frequency distribution and pass on one allele from each parent along Mendelian
+        lines. As a result, siblings are much more likely than unrelated individuals to share a blood group (tested). The
+        proportions of the different relationships follow a study of donors in Lahore, Pakistan (brothers/sisters: 34.1\,\%;
+        wives/husbands: 24.4\,\%)~\cite{jpma2024}. Other relationships are divided between parent--child and other related
+        pairs. This division is an assumption (see \cref{sec:limitations}).
 \end{enumerate}

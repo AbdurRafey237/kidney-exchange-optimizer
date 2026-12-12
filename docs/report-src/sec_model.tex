@@ -1,98 +1,109 @@
 \section{Formal model and complexity (Module 2)}\label{sec:model}
 
-\subsection{The kidney-exchange clearing problem}
+\subsection{The kidney exchange clearing problem}
 
-Let $P=\{1,\dots,n\}$ be the pairs and $N=\{1,\dots,m\}$ the altruists. The compatibility digraph is
-$D=(P\cup N, A)$ with $A\subseteq (P\cup N)\times P$. Arcs never enter an altruist, because an altruist has no patient.
+Let $P=\{1,\dots,n\}$ be the set of patient--donor pairs and $N=\{1,\dots,m\}$ the set of altruists. The compatibility
+directed graph is $D=(P\cup N, A)$, where $A\subseteq (P\cup N)\times P$. Arcs never point to altruists, since these have no
+associated patient.
 
 \begin{definition}[Exchanges]
-A \emph{cycle} is a directed simple cycle $c=(v_1\to v_2\to\dots\to v_\ell\to v_1)$ of $D[P]$. Donor $v_i$ gives to patient
-$v_{i+1}$; its \emph{length} is $|c|=\ell$, the number of transplants. A \emph{chain} is a simple path
-$h=(a\to v_1\to\dots\to v_k)$ with $a\in N$ and $v_i\in P$. It yields $k$ transplants, after which the donor of $v_k$ gives to the
-deceased-donor waiting list. $\C_L$ is the set of cycles with $2\le|c|\le L$, and $\mathcal{H}_K$ the set of chains with $1\le k\le K$.
+A \emph{cycle} is a directed simple cycle $c=(v_1\to v_2\to\dots\to v_\ell\to v_1)$ in $D[P]$. Donor $v_i$ donates to patient
+$v_{i+1}$ (and donor $v_\ell$ to patient $v_1$). The \emph{length} of a cycle is $|c|=\ell$ (the number of transplants).
+\emph{Chains} are simple paths $h=(a\to v_1\to\dots\to v_k)$, where $a\in N$ and $v_i\in P$. After $k$ transplants, the last
+donor in a chain donates to a patient on the deceased-donor waiting list. $\C_L$ denotes the set of cycles with
+$2\le|c|\le L$. $\mathcal{H}_K$ represents the set of chains with $1\le k\le K$.
 \end{definition}
 
 \begin{definition}[Clearing problem $\mathrm{KEP}(L,K,w)$]
-Given $D$, caps $L,K$ and recipient weights $w:P\to\R_{>0}$, find a family
-$S\subseteq\C_L\cup\mathcal{H}_K$ of pairwise vertex-disjoint exchanges that maximises
+Given the compatibility graph $D$, cycle and chain length limits $L$ and $K$ and patient weights $w:P\to\R_{>0}$, identify a
+set $S\subseteq\C_L\cup\mathcal{H}_K$ of vertex-disjoint exchanges which maximises
 $W(S)=\sum_{e\in S}\sum_{v\text{ receives in }e} w_e(v)$.
 \end{definition}
 
-\paragraph{Objectives} Each objective is a different choice of the weights $w$, one per stakeholder (\cref{tab:stakeholders}):
+\paragraph{Objectives} Different objectives correspond to different definitions of the weights $w$ (one per stakeholder --
+see \cref{tab:stakeholders}):
 \begin{itemize}
   \item \emph{max-transplants}: $w(v)=1$;
   \item \emph{fairness} ($\beta\ge0$): $w(v)=1+\beta\cdot[\mathrm{cPRA}_v\ge 0.8]$;
-  \item \emph{failure-aware} ($p\in(0,1]$): $w_c=p^{|c|}\sum_{v\in c}w(v)$ for a cycle (all or nothing), and
-        $w_h(v_j)=p^{\,j}\,w(v_j)$ for the $j$-th recipient of a chain.
+  \item \emph{failure-awareness} ($p\in(0,1]$): for cycles, $w_c=p^{|c|}\sum_{v\in c}w(v)$ (either all or none of a cycle's
+        transplants take place); for chains, $w_h(v_j)=p^{\,j}\,w(v_j)$, where $j$ (from 1 to $k$) is the position of
+        recipient $v_j$ in the chain.
 \end{itemize}
-The failure-aware weights are \emph{expected} transplants when every arc independently survives the final crossmatch
-with probability $p$. A cycle needs all its arcs to survive. A chain is cut at its first failure, so its $j$-th recipient is
-reached with probability $p^j$~\cite{dickerson2013failure}.
+The expected number of transplants, with each arc independently surviving the final crossmatch with probability $p$, is used to
+define the failure-awareness weights. All arcs in a cycle must successfully pass the final crossmatch. Chains are truncated at
+the first arc that fails. Thus, the probability that the $j$th recipient in a chain receives a transplant is
+$p^j$~\cite{dickerson2013failure}.
 
 \subsection{Integer programming model}
 
-Let $z_c\in\{0,1\}$ select cycle $c\in\C_L$. Chains use the \emph{position-indexed chain formulation} (PICEF)~\cite{dickerson2016}.
-Variable $y_{ijk}\in\{0,1\}$ means that arc $(i,j)$ is the $k$-th arc of some chain. Its domain is
-$k=1$ if $i\in N$, and $k\in\{2,\dots,K\}$ if $i\in P$ can be reached from an altruist in $k-1$ arcs:
+Variables $z_c\in\{0,1\}$ indicate whether cycle $c\in\C_L$ is selected. Chains are defined using the
+\emph{position-indexed chain formulation} (PICEF)~\cite{dickerson2016}. Variables $y_{ijk}\in\{0,1\}$ indicate whether arc
+$(i,j)$ is the $k$th arc in some chain. For $i\in N$, $k$ can only equal 1. For $i\in P$, $k\in\{2,\dots,K\}$, and $i$ must be
+reachable from some altruist via $k-1$ arcs:
 \begin{align}
 \max\quad & \sum_{c\in\C_L} w_c\,z_c + \sum_{(i,j,k)} w_{jk}\, y_{ijk} \label{eq:obj}\\
-\text{s.t.}\quad & \sum_{c\ni v} z_c + \sum_{i,k} y_{ivk} \le 1 && \forall v\in P \quad\text{(each patient receives at most once)}\label{eq:cap}\\
-& \sum_{j} y_{aj1}\le 1 && \forall a\in N\quad\text{(each altruist donates at most once)}\label{eq:ndd}\\
-& \sum_{j} y_{jik} \;\ge\; \sum_{j} y_{ij(k+1)} && \forall i\in P,\ 1\le k<K\quad\text{(donate only after receiving)}\label{eq:flow}\\
+\text{s.t.}\quad & \sum_{c\ni v} z_c + \sum_{i,k} y_{ivk} \le 1 && \forall v\in P \quad\text{(patients receive at most once)}\label{eq:cap}\\
+& \sum_{j} y_{aj1}\le 1 && \forall a\in N\quad\text{(altruists donate at most once)}\label{eq:ndd}\\
+& \sum_{j} y_{jik} \;\ge\; \sum_{j} y_{ij(k+1)} && \forall i\in P,\ 1\le k<K\quad\text{(donate only after receiving a kidney)}\label{eq:flow}\\
 & z\in\{0,1\}^{\C_L},\ y\in\{0,1\}. \notag
 \end{align}
-This is the \emph{cycle formulation} for cycles~\cite{abraham2007,roth2007} combined with PICEF for chains. Its LP relaxation
-replaces $\{0,1\}$ by $[0,1]$ and gives an upper bound $\zlp\ge\opt$. The cycle part of this relaxation is known to be
-the tightest of the standard formulations~\cite{constantino2013}.
+This combines the \emph{cycle formulation} (for cycles)~\cite{abraham2007,roth2007} and PICEF (for chains). The LP
+relaxation (replacing the 0/1 variables with continuous variables in $[0,1]$) provides an upper bound on $\opt$
+($\zlp\ge\opt$). The LP relaxation of the cycle formulation is known to provide the tightest such bound of all standard
+formulations~\cite{constantino2013}.
 
 \subsection{Complexity: why three is harder than infinity}\label{sec:hardness}
 
 \begin{proposition}[Polynomial cases]\label{prop:poly}
-(a) For $L=2$ and $K=0$, $\mathrm{KEP}$ is maximum-weight matching in the undirected graph whose edges are the
-2-cycles, and Edmonds' blossom algorithm solves it in $\bigO(n^3)$.
-(b) For $L=\infty$ (no cap), $\mathrm{KEP}$ is a maximum-weight assignment problem and is solvable in $\bigO(n^3)$.
+(a) For $L=2$ and $K=0$, $\mathrm{KEP}$ reduces to finding a maximum-weight matching in an undirected graph whose edges
+represent 2-cycles. This can be solved in $\bigO(n^3)$ using Edmonds' blossom algorithm~\cite{edmonds1965}.
+(b) For $L=\infty$ (unlimited cycle length), $\mathrm{KEP}$ reduces to a maximum-weight assignment problem, which can also be
+solved in $\bigO(n^3)$.
 \end{proposition}
 \begin{proof}
-(a) A 2-cycle $\{u,v\}$ uses exactly two vertices, so disjoint 2-cycles are precisely a matching.
-(b) Add a weight-0 self-loop at every pair and, for every altruist $a$, weight-0 arcs from every pair to $a$. A set of
-vertex-disjoint cycles that covers every vertex is then a permutation $\pi$ with $(v,\pi(v))\in A$. Self-loops mean
-``not matched''. Cycles through an altruist $a$ are chains that end by returning to $a$, which models a donation to the
-waiting list. Every exchange plan of unbounded length corresponds to such a permutation of equal weight, and vice versa.
-A maximum-weight permutation is an assignment problem, which the Hungarian or Jonker--Volgenant algorithm solves in
-$\bigO(n^3)$~\cite{kuhn1955}.
+(a) Since each 2-cycle involves just two vertices, sets of mutually disjoint 2-cycles are exactly the matchings of this graph.
+(b) Add zero-weight self-loops to each pair and each altruist. Also add zero-weight arcs from each pair to each altruist. A set
+of mutually disjoint cycles covering all vertices then defines a permutation $\pi$, where $(v,\pi(v))$ is an arc of the
+augmented graph. Self-loops represent vertices that are not matched. Cycles involving altruists represent chains which end by
+looping back to the altruist -- modelling donation to the deceased-donor waiting list. Every unlimited-length exchange plan
+corresponds to exactly one such permutation (of equal weight) and vice versa. Finding a maximum-weight permutation therefore
+solves $\mathrm{KEP}$ for $L=\infty$. Both the Hungarian and the Jonker--Volgenant algorithms can be used to solve this
+problem in $\bigO(n^3)$~\cite{kuhn1955}.
 \end{proof}
 
 \begin{theorem}[NP-hardness for $L=3$]\label{thm:nphard}
-Deciding whether $D$ has a set of vertex-disjoint cycles of length at most $3$ that covers \emph{all} vertices is NP-complete.
-Hence $\mathrm{KEP}(3,0,1)$ is NP-hard.
+Determining whether there exists a set of vertex-disjoint cycles (of length $\le3$) covering \emph{all} vertices in $D$ is
+NP-complete. Thus $\mathrm{KEP}(3,0,1)$ is NP-hard.
 \end{theorem}
 \begin{proof}
-Membership in NP is immediate: a certificate is the list of cycles. For hardness we reduce from 3-Dimensional Matching
-(3DM)~\cite{garey1979}. A 3DM instance consists of disjoint sets $X,Y,Z$ with $|X|=|Y|=|Z|=q$ and triples
-$T\subseteq X\times Y\times Z$. It asks whether $q$ disjoint triples cover $X\cup Y\cup Z$.
+NP-membership follows directly -- a list of cycles serves as a certificate. For NP-hardness, we show that 3-dimensional
+matching (3DM)~\cite{garey1979} can be reduced to this problem. A 3DM instance comprises three disjoint sets $X,Y,Z$ (each of
+size $q$) and a set $T$ of triples $(x,y,z)$, where $x\in X$, $y\in Y$ and $z\in Z$. The question is whether there exists a set
+of $q$ mutually disjoint triples which collectively cover all elements in $X\cup Y\cup Z$.
 
-\emph{Construction.} Create one \emph{element vertex} for every element of $X\cup Y\cup Z$. For every triple
-$t=(x,y,z)\in T$ create a gadget of three private vertices $x_t,y_t,z_t$ with arcs
+\emph{Construction.} Create an \emph{element vertex} for each element in $X\cup Y\cup Z$. For each triple $t=(x,y,z)\in T$,
+construct a `gadget' comprising three private vertices ($x_t$, $y_t$, $z_t$) and the arcs
 \[
 x\rightleftarrows x_t,\qquad y\rightleftarrows y_t,\qquad z\rightleftarrows z_t,\qquad x_t\to y_t\to z_t\to x_t .
 \]
-The digraph has $3q+3|T|$ vertices and $6|T|+3|T|$ arcs and can be built in linear time.
+The constructed digraph contains $3q+3|T|$ vertices and $6|T|+3|T|$ arcs. Construction can be achieved in linear time.
 
-\emph{Only two short cycles touch a gadget.} An element vertex has arcs only to and from its own private copies, and
-copies in different gadgets are never adjacent. Hence the only cycles of length at most 3 are the 2-cycles
-$\{x,x_t\}$ (and likewise for $y$ and $z$) and the gadget triangle $(x_t,y_t,z_t)$. In particular, no 3-cycle contains an
-element vertex, because $x\to x_t\to y_t$ has no arc back to $x$.
+\emph{Only two kinds of short cycle involve a gadget.} Arcs incident to element vertices only connect to, and from, their
+corresponding private vertices. Vertices from different gadgets are never adjacent. Hence, the only cycles of length $\le3$ are
+the 2-cycles $\{x,x_t\}$ (and similarly for $y$ and $z$) and the triangle $(x_t,y_t,z_t)$. Crucially, no 3-cycle includes an
+element vertex (since the path $x\to x_t\to y_t$ has no arc back to $x$).
 
-\emph{Each gadget is all-in or all-out.} In a perfect cover, suppose $x_t$ is covered by the 2-cycle $\{x,x_t\}$. Then the
-triangle of $t$ is unavailable, so $y_t$ and $z_t$ can only be covered by $\{y,y_t\}$ and $\{z,z_t\}$. Thus either all three
-copies pair with their elements (``$t$ selected'') or the triangle covers them (``$t$ not selected'').
+\emph{Each gadget is either fully included or excluded.} Suppose that in a perfect cover the 2-cycle $\{x,x_t\}$ is included.
+Then the triangle for gadget $t$ cannot be included. Instead, only $\{y,y_t\}$ and $\{z,z_t\}$ can be included to cover $y_t$
+and $z_t$. Thus, either all three private vertices pair up with their respective elements (indicating that triple $t$ is
+selected), or the triangle covers them (indicating that triple $t$ is not selected).
 
-\emph{Equivalence.} If $M\subseteq T$ is a perfect 3D matching, select exactly the gadgets of $M$ and close every other
-gadget with its triangle. Every element lies in exactly one selected triple, so every vertex is covered once. Conversely, in a perfect
-cover every element vertex lies in exactly one 2-cycle with a copy in a selected gadget. The selected triples are therefore
-disjoint and cover all $3q$ elements, which is a perfect 3D matching. Since 3DM is NP-complete~\cite{garey1979}, so is
-perfect cover with cycles of length at most 3. The optimisation version with unit weights reaches $|V|$ if and only if a
-perfect cover exists, so it is NP-hard.
+\emph{Equivalence.} If there exists a perfect 3D matching $M\subseteq T$, then select exactly those gadgets corresponding to
+triples in $M$. Close off all other gadgets using their triangles. Every element is then covered exactly once -- so all vertices
+are covered. Conversely, in a perfect cover, every element vertex is covered exactly once by a 2-cycle involving one of its
+private copies in a selected gadget. The selected triples are thus mutually disjoint and cover all $3q$ elements -- forming a
+perfect 3D matching. Since 3DM is NP-complete~\cite{garey1979}, so too is perfect cover (with cycles of length $\le3$). The
+optimisation version (with unit weights) is NP-hard, since it achieves the value $|V|$ if and only if a perfect cover exists.
 \end{proof}
 
 \begin{figure}[!htbp]
@@ -118,12 +129,13 @@ one variable per short cycle or exponentially many path constraints.}
 \end{figure}
 
 \begin{remark}
-Abraham, Blum and Sandholm~\cite{abraham2007} first proved NP-hardness for every fixed $L\ge 3$ using a different
-gadget. The reduction above is shorter and uses only 2- and 3-cycles, which matches the caps used in practice. It also shows
-that the problem stays hard even when every vertex has small degree. The problem is also APX-hard, so no
-polynomial-time approximation scheme exists unless P\,=\,NP~\cite{biro2009}.
+Abraham, Blum and Sandholm~\cite{abraham2007} first proved that, for any fixed $L\ge3$, the problem is NP-hard (using a
+different construction). Our reduction is shorter and uses only 2- and 3-cycles -- matching the cycle length limits used in
+practice. It also demonstrates that the problem remains NP-hard even when each vertex has only a small number of incident arcs.
+The problem is also APX-hard -- so no polynomial-time approximation scheme exists (unless P\,=\,NP)~\cite{biro2009}.
 \end{remark}
 
-\paragraph{Consequence for the design} No polynomial algorithm should be expected. \silsila{} instead (i) uses an
-exact method that is exponential only in the worst case and exploits the very tight LP relaxation, (ii) certifies it with
-the polynomial sandwich of \cref{fig:sandwich}, and (iii) keeps fast approximate methods for interactive use.
+\paragraph{Consequence for the design} Rather than expecting a polynomial-time solution, \silsila{} (i) employs an exact
+approach (exponentially scaling only in the worst case) which exploits the very tight LP relaxation; (ii) provides certified
+bounds on solution quality using the polynomial sandwich (\cref{fig:sandwich}); and (iii) retains fast approximate solution
+methods for interactive use.

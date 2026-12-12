@@ -2,32 +2,36 @@
 
 \subsection{Inputs, outputs and constraints}
 
-\paragraph{Input} One \emph{matching run}: a pool of $n$ incompatible patient--donor pairs and $m$ altruistic
-(non-directed) donors. Each pair records the patient's ABO group and cPRA (sensitisation, the probability that a random
-donor crossmatches positive), the donor's ABO group and the relationship. Laboratory results determine a directed
-\emph{compatibility digraph} $D=(V,A)$. Its vertices are the pairs and the altruists. An arc $(u,v)$ means that the donor
-of $u$ is ABO-compatible with the patient of $v$ and their virtual crossmatch is negative. The run is also given policy
-parameters: the maximum cycle length $L$, the maximum chain length $K$, a fairness weight $\beta$ and an arc-success
-probability $p$.
+\paragraph{Input} A single matching run: a collection of $n$ incompatible patient--donor pairs plus $m$ non-directed
+(altruistic) donors. For each pair, the patient's ABO blood group and cPRA (degree of sensitisation -- the probability that a
+randomly selected donor will crossmatch positively with the patient) are recorded. Donors' ABO blood groups are also noted, along
+with their relationship to the patient. A directed \emph{compatibility graph} $D=(V,A)$ is created from laboratory test results.
+Vertices represent patient--donor pairs and altruists. An arc $(u,v)$ denotes that the donor of $u$ is ABO-compatible with the
+patient of $v$ and that their virtual crossmatch is negative. Policy parameters include the maximum cycle length ($L$), the
+maximum chain length ($K$), a fairness weighting factor ($\beta$) and the probability ($p$) that an arc will survive (see
+\cref{sec:model}).
 
-\paragraph{Output} A set of vertex-disjoint \emph{exchanges}: cycles of length at most $L$ and chains of at most $K$
-transplants that start at an altruist. The set must maximise the chosen objective. It is accompanied by a certificate:
-either a proof of optimality or a proven upper bound.
+\paragraph{Output} A collection of vertex-disjoint exchanges (cycles of length $\le L$ and chains of at most $K$ transplants
+starting with altruistic donors) which maximises some nominated objective function. Alongside this, a proof of optimality (or
+a proven upper bound on the optimal value) is provided.
 
 \paragraph{Hard constraints}
 \begin{enumerate}[label=(C\arabic*)]
-  \item \emph{Medical}: every transplant uses an arc of $D$.
-  \item \emph{One kidney each}: every donor gives at most once and every patient receives at most once.
-  \item \emph{Reciprocity}: a paired donor gives only if their own patient receives. Hence cycles must close, and
-        chains may only start at altruists.
-  \item \emph{Simultaneity}: all operations in a cycle take place on the same day, otherwise a donor whose relative has already received
-        a kidney could walk away. A cycle of length $\ell$ therefore needs $2\ell$ operating teams at once, and $L$ is capped.
-        The UK caps cycles at 3 and chains at 3 transplants~\cite{nhsbt}.
-  \item \emph{Legality} (Pakistan): paired donors are close relatives or spouses. Altruistic chains require regulatory
-        approval, so $m=0$ is the default and chains are evaluated as a policy option.
+  \item \textbf{Medical} -- All transplants utilise arcs of $D$.
+  \item \textbf{One kidney per donor/patient} -- Each donor donates at most once and each patient receives at most once.
+  \item \textbf{Reciprocity} -- Donors only donate if their corresponding patient receives a kidney. Consequently, cycles must
+        be closed. Chains can only commence with altruistic donors.
+  \item \textbf{Simultaneity} -- All operations in a cycle occur on the same day. Otherwise, a donor could leave if their
+        relative had already received a donated kidney. Thus, a cycle of length $\ell$ requires $2\ell$ operating teams to be
+        working simultaneously. Consequently, there is a limit on cycle length ($L$). The UK, for example, limits cycles to
+        length 3 and chains to 3 transplants~\cite{nhsbt}.
+  \item \textbf{Legality (Pakistan)} -- Paired donations must come from close family members or spouses. Chains require
+        special permission to operate -- so by default $m=0$. Chains are considered as a policy option.
 \end{enumerate}
 
 \subsection{Stakeholders and their conflicting goals}
+
+\Cref{tab:stakeholders} lists the stakeholders, what each of them wants and what each goal conflicts with.
 
 \begin{table}[!htbp]
 \centering\small
@@ -50,9 +54,9 @@ parameter, so that every trade-off can be measured rather than argued.}
 
 \subsection{Performance targets}
 
-The targets below come from operational needs, scaled to Pakistan. The UK's national
-pool of roughly 250--300 pairs per quarterly run is among the world's largest~\cite{nhsbt}, and a Pakistani national
-pool is expected to stay well below that size for years. The targets are therefore set at 2--8$\times$ that scale.
+The UK's national kidney exchange pool (with $\sim$250--300 pairs processed per quarterly matching run) is amongst the largest
+in the world~\cite{nhsbt}. For many years to come, Pakistan's national pool is expected to remain much smaller than this. To
+leave ample headroom, our target pool sizes (\cref{tab:targets}) are nevertheless 2--8$\times$ larger than this.
 
 \begin{table}[!htbp]
 \centering\small
@@ -74,17 +78,18 @@ T6 & Every solver agrees with independent oracles on all tests & Correctness und
 
 \subsection{Where the complexity comes from}
 \begin{itemize}
-  \item \textbf{Combinatorial explosion.} Saidman-type pools have an arc density of about 25\,\%. The number of
-        3-cycles grows like $n^3$, from 63 thousand at 256 pairs to \NumCyclesTwoK{} million at 2{,}048 pairs
-        (\cref{sec:results}).
-  \item \textbf{NP-hardness.} Choosing a disjoint set of cycles of length at most 3 is NP-hard (\cref{thm:nphard}),
-        so no known polynomial algorithm exists.
-  \item \textbf{Degeneracy.} Very many different plans tie for the optimum, so LP solutions are fractional even
-        when the LP bound is tight. This makes naive rounding unreliable.
-  \item \textbf{Several objectives and uncertainty.} Fairness, robustness and logistics pull in different directions,
-        and crossmatches can still fail after a plan is chosen.
-  \item \textbf{Interacting modules.} Population model $\to$ graph $\to$ enumeration $\to$ optimisation $\to$
-        validation $\to$ simulation. A change in one module (for example the cap $L$) changes the cost of every later module.
+  \item \textbf{Combinatorial explosion} -- The arc density for Saidman-type pools is around 25\,\%. The number of cycles
+        increases rapidly with the number of pairs (from 63 thousand for 256 pairs to \NumCyclesTwoK{} million for 2{,}048
+        pairs) (\cref{sec:results}).
+  \item \textbf{NP-hardness} -- Selecting a set of vertex-disjoint cycles (of length $\le3$) to maximise coverage is NP-hard
+        (\cref{thm:nphard}). So no polynomial-time algorithm is known for this task.
+  \item \textbf{Degeneracy} -- Many different optimal solutions exist. Even with a tight LP bound, LP solutions are often
+        fractional. Simple approaches for rounding these solutions are therefore unreliable.
+  \item \textbf{Multiple objectives and uncertainty} -- Different policies (fairness, robustness, etc.) often conflict.
+        Moreover, even after an exchange plan has been chosen, crossmatches may still fail.
+  \item \textbf{Modular interdependence} -- Modules interact sequentially (population model $\to$ graph $\to$ cycle
+        enumeration $\to$ optimisation $\to$ validation $\to$ simulation). Altering any module (for example, the cycle length
+        limit $L$) impacts the cost of all subsequent modules.
 \end{itemize}
 
 \subsection{Mapping to the complex-engineering-problem attributes}

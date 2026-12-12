@@ -1,14 +1,15 @@
 \section{Implementation (Module 3)}\label{sec:implementation}
 
-\silsila{} is implemented as the open-source Python~3 package \code{kidney\_exchange}, about 1{,}800 lines excluding tests and
-experiments, published at \url{https://github.com/AbdurRafey237/kidney-exchange-optimizer} with a README (installation, command-line usage and reproduction steps), tests and every
-experiment script. It uses
-\texttt{numpy} for the bit matrices and vectorised kernels, \texttt{scipy} for HiGHS~\cite{highs} (LP and MIP) and the
-Jonker--Volgenant assignment, and \texttt{networkx} for Edmonds' blossom algorithm. Every exchange is checked by an independent
-validator. \Cref{tab:modules} lists the modules.
+\silsila{} is implemented as open-source Python~3 software (the package \code{kidney\_exchange}). Excluding test and
+experiment code, the code base comprises around 1{,}800 lines. It is available at
+\url{https://github.com/AbdurRafey237/kidney-exchange-optimizer}, together with a README file (providing details on how to install
+it and how to use it from the command line). Tests and scripts to reproduce the results are also provided. NumPy is used for
+handling bit-based data structures and for performing vectorised computations. HiGHS~\cite{highs} (for LP and MIP solving) and
+the Jonker--Volgenant algorithm (for assignment) are accessed via SciPy. Edmonds' blossom algorithm is accessed via NetworkX.
+All exchange solutions are independently verified. Details of the modules are given in \cref{tab:modules}.
 
 \begin{table}[!htbp]
-\centering\small
+\centering\footnotesize
 \begin{tabularx}{\textwidth}{@{}l L@{}}
 \toprule
 \textbf{Module} & \textbf{Responsibility} \\
@@ -33,14 +34,16 @@ validator. \Cref{tab:modules} lists the modules.
 
 \paragraph{Engineering decisions that mattered}
 \begin{itemize}
-  \item \emph{Recursion-free graph code.} Tarjan, the DFS enumerator and chain decoding use explicit stacks, so pools of any
-        size cannot overflow Python's recursion limit.
-  \item \emph{Memory-lean kernels.} Reduced costs and greedy scarcity are computed column by column ($L$ vectors of length
-        $|\C|$), never as a $|\C|\times L$ temporary. Before this change, greedy with local search at 2{,}048 pairs ran out of
-        memory on the 7\,GB machine.
-  \item \emph{Degeneracy-aware incumbent.} The first prototype passed the LP support to the MIP. That support missed the
-        optimum in 21 of 23 test pools. Passing the zero-reduced-cost master columns instead found the optimum in all of them
-        (\cref{sec:design}).
-  \item \emph{Reproducibility.} Every experiment is seeded and resumable, appends to a CSV, and regenerates every figure and
-        every number quoted in this report from those CSVs (\code{make\_figures.py} and \code{export\_numbers.py} in \code{experiments/}).
+  \item \emph{Non-recursive graph processing.} Tarjan, the cycle enumerator and the chain decoder avoid recursion. Thus, pools
+        of any size can be processed without exceeding Python's recursion depth limit.
+  \item \emph{Memory-efficient processing.} Rather than computing reduced costs and greedy scarcity across all cycles at once
+        (requiring a $|\C|\times L$ temporary matrix), these are calculated one cycle position at a time ($L$ vectors of
+        length $|\C|$). Previously, with 2{,}048 pairs, the greedy approach (with local search) ran out of memory on a 7\,GB
+        computer.
+  \item \emph{Optimal incumbent.} Initially, the columns used by the LP solution were passed to the MIP. However, in 21 of 23
+        test pools, these did not contain the optimal solution. Passing all master columns with zero reduced cost instead
+        identified the optimal solution in all test pools (\cref{sec:design}).
+  \item \emph{Reproducible results.} All experiments are initialised with a seed and can be resumed. Results are appended to
+        CSV files. All figures and numerical results presented in this report are regenerated from these CSV files (the
+        scripts \code{make\_figures.py} and \code{export\_numbers.py} are provided in the \code{experiments/} directory).
 \end{itemize}

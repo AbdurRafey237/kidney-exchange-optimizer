@@ -21,11 +21,11 @@
     \node[font=\sffamily\scriptsize\bfseries,ink] at (t3) {A\,/\,A$^{\times}$};
   \end{scope}
   \draw[crimson,line width=1.2pt,decorate,decoration={snake,amplitude=1.2mm,segment length=14mm}]
-    ($(current page.south west)+(0,5.2cm)$) -- ($(current page.south east)+(0,7.8cm)$);
+    ($(current page.south west)+(0,7.7cm)$) -- ($(current page.south east)+(0,10.3cm)$);
 \end{tikzpicture}
 
 \vspace*{0.4cm}
-{\sffamily\small\color{crimson}\textbf{DESIGN \& ANALYSIS OF ALGORITHMS}\enspace·\enspace COMPLEX ENGINEERING PROBLEM\par}
+{\sffamily\small\color{crimson}\textbf{DESIGN \& ANALYSIS OF ALGORITHMS}\par}
 \vspace{3.4cm}
 {\fontsize{46}{50}\selectfont\bfseries\color{ink} Silsila\par}
 \vspace{0.25cm}
@@ -37,24 +37,41 @@ maximum cycle packing problem, with Pakistani population genetics, stakeholder
 trade-offs and experiments on 16--2{,}048-pair pools.
 \end{minipage}
 
+\vspace{0.8cm}
+\begin{minipage}{0.62\textwidth}\raggedright\footnotesize\color{muted}
+\textbf{AI-use statement.} We carried out the research for this project and wrote the underlying notes ourselves
+(\href{https://github.com/AbdurRafey237/kidney-exchange-optimizer/blob/main/docs/Research\%26Notes.docx}{Research\&Notes.docx}, available on GitHub). We used AI to turn these notes into this document, which we then edited.
+\end{minipage}
+
 \vfill
-\begin{minipage}[b]{0.55\textwidth}\small\color{ink}
-\textbf{Project report}\\[2pt]
-Submitted by: \rule{5.2cm}{0.4pt}\\[6pt]
-Roll number: \rule{5.4cm}{0.4pt}\\[6pt]
-Instructor: \rule{5.75cm}{0.4pt}\\[6pt]
+\begin{minipage}[b]{0.56\textwidth}\small\color{ink}
+\textbf{Project report}\\[4pt]
+Submitted by:\\[2pt]
+\begin{tabular}{@{}l@{\hspace{1.2em}}l@{}}
+Abdur Rafey (Group Lead) & CMS ID 481971\\
+Affan Ahmed Basra & CMS ID 476173\\
+Khadija Faisal & CMS ID 467936\\
+\end{tabular}\\[6pt]
+Instructor: \rule{5.2cm}{0.4pt}\\[6pt]
+Code repository:\\[1pt]{\footnotesize\href{https://github.com/AbdurRafey237/kidney-exchange-optimizer}{github.com/AbdurRafey237/kidney-exchange-optimizer}}\\[6pt]
 December 2026
 \end{minipage}\hfill
 \begin{minipage}[b]{0.38\textwidth}\raggedleft\footnotesize\color{muted}
-\textit{silsila} \raisebox{-0.45ex}{\includegraphics[height=1.6em]{urdu_silsila}} — Urdu for \emph{chain}:\\
-one family's donor saves a stranger,\\ whose family saves the next.
+\textit{silsila} (\raisebox{-0.45ex}{\includegraphics[height=1.6em]{urdu_silsila}}) means \emph{sequence} in Urdu.\\
+One family's donor saves a stranger,\\ whose family saves the next.
 \end{minipage}
-\restoregeometry
 \end{titlepage}
+\restoregeometry
 
 % ================================================================= ABSTRACT + TOC
 \pagenumbering{roman}
+\section*{Individual contributions}
+\addcontentsline{toc}{section}{Individual contributions}
+\markboth{Individual contributions}{}
+\input{sec_contributions}
+
 \section*{Abstract}
+\markboth{Abstract}{}
 \addcontentsline{toc}{section}{Abstract}
 \input{sec_abstract}
 

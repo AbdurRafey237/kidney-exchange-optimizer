@@ -1,34 +1,39 @@
 \section{Conclusions and recommendations}\label{sec:conclusion}
 
-The kidney-exchange clearing problem sits between two polynomial problems: matching ($L=2$) and assignment ($L=\infty$).
-The version hospitals actually need ($L=3$) is NP-hard, which this report proved by a short reduction from 3-dimensional
-matching. \silsila{} handles this hard core without giving up optimality. It combines canonical bounded-cycle
-enumeration, Tarjan pruning, column generation, an LP-duality fixing certificate and a position-indexed chain model. On every
-one of the \NumInstances{} PrefLib benchmark pools it returned a proven optimum: in about one second at 512 pairs, where the
-full model in a modern solver needs minutes, and in under a minute at 2{,}048 pairs with tens of millions of candidate
-cycles. Two polynomial algorithms bound the answer from both sides, and on large pools they are within
-\NumUBGapLarge{}\,\% of each other. Every heuristic answer therefore carries a proof of its quality.
+Between the polynomial-time matching ($L=2$) and assignment ($L=\infty$) problems, the $L=3$ problem represents what hospitals
+require for kidney exchange. We showed this problem to be NP-hard via a simple reduction from the 3-dimensional matching problem.
+\silsila{} tackles this challenging problem while maintaining optimality. It integrates several advanced techniques --
+including bounded cycle enumeration, Tarjan's strongly connected component pruning, column generation, a certificate based on
+LP duality and a position-indexed chain formulation. For all \NumInstances{} PrefLib test pools, \silsila{} produced provably
+optimal solutions -- rapidly (taking around 1 second for 512 pairs, much faster than the full model, which takes minutes to
+solve using a modern optimiser) and for larger pools (under a minute for 2{,}048 pairs, handling tens of millions of potential
+cycles). Two polynomial-time approaches bracket the optimal solution, and for large pools the upper bound is within
+\NumUBGapLarge{}\,\% of the optimum. Thus, all approximate solutions have associated proofs bounding their quality.
 
-The Pakistan-specific model adds three findings. Pakistan's B-rich blood-group mix
-makes donor swaps \emph{easier} than in the US-calibrated benchmark. The legal requirement for related donors makes more pairs
-compatible directly, but it concentrates highly sensitised patients in the exchange pool. Small pools, where any Pakistani
-programme will start, depend most on 3-way cycles.
+\paragraph{Pakistan-specific insights} Pakistan's blood group distribution (rich in group B) makes donor exchanges easier than
+in the US-based benchmark. Pakistan's compulsory related-donation law increases the number of directly compatible
+patient--donor pairs. However, it also causes a concentration of highly sensitised patients in the exchange pool. Small pools
+(where all Pakistani schemes will start) benefit most from using 3-way cycles.
 
 \paragraph{Recommendations for a Pakistani paired-donation programme}
 \begin{enumerate}
-  \item \textbf{Run one national pool and clear it with an exact, auditable optimiser.} Fast heuristics lose 5--15\,\% of
-        transplants. Exact clearing takes seconds and proves its answer, which supports transparency towards the
-        Medical Transplantation Regulatory Authority.
-  \item \textbf{Allow 3-way cycles from the start.} Two-way swaps alone reach only \NumMatchSixtyFour{}\,\% of the optimum in
-        64-pair pools, while 4-way cycles add almost nothing (\cref{fig:caps}).
-  \item \textbf{Protect highly sensitised patients with a fairness weight.} With $\beta=1$ their transplants rise by \NumFairGainOne{}\,\%
-        for a total cost of \NumFairPriceOne{}\,\%.
-  \item \textbf{Match weekly or monthly.} The total number of transplants is unchanged, and families wait weeks less (\cref{tab:dynamic}).
-  \item \textbf{Treat altruistic chains as a policy question, informed by data.} Chains add about \NumChainGainPK{} transplants per 100
-        pairs. Whether a strictly regulated altruist pathway is compatible with anti-trafficking safeguards is for society and the
-        regulator to decide. \silsila{} makes the stakes measurable.
+  \item \textbf{Use a single national pool and clear it optimally using an exact, verifiable optimiser.} Fast approximate
+        methods sacrifice 5--15\,\% of transplants. Exact optimisation provides quick solutions with proven quality --
+        facilitating the provision of transparent information to the Medical Transplantation Regulatory Authority.
+  \item \textbf{Allow 3-way cycles from the outset.} While two-way exchanges achieve only \NumMatchSixtyFour{}\,\% of the
+        optimal value for 64-pair pools, 4-way cycles contribute little further (\cref{fig:caps}).
+  \item \textbf{Use a fairness parameter to prioritise highly sensitised patients.} Increasing the importance of such patients
+        (even with $\beta=0.25$) leads to a \NumFairGainQuarter{}\,\% increase in their transplants -- with no measurable drop in
+        total transplants.
+  \item \textbf{Clear pools weekly or monthly.} Total transplants remain essentially unchanged -- but family waiting times
+        decrease (\cref{tab:dynamic}).
+  \item \textbf{Consider altruistic chains as a policy option (supported by data analysis).} Altruistic chains contribute
+        around \NumChainGainPK{} extra transplants per 100 pairs. Whether or not a strictly controlled route for altruistic
+        donation can co-exist with measures to combat trafficking is a matter for society and regulators to determine.
+        \silsila{} enables quantification of the key issues.
 \end{enumerate}
 
-\paragraph{Future work} Natural extensions are re-optimisation after failures (recourse), HLA-aware crossmatch modelling
-for related donors, a pricing routine that searches for cycles on the fly instead of storing them (for $L\ge4$ or very large pools),
-and validation on real data as a Pakistani registry emerges.
+\paragraph{Future work} Potential future work includes adding re-optimisation following failures; incorporating HLA information
+into crossmatch modelling for related donors; and developing an alternative to storing pre-enumerated cycles (instead searching
+for cycles on the fly) for use with longer cycles ($L\ge4$) or very large pools. Validation using real data will also be
+important as a Pakistani data registry is developed.

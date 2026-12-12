@@ -1,38 +1,42 @@
 \section{Introduction and problem background}\label{sec:intro}
 
-\paragraph{The medical problem} Kidneys filter waste from the blood. When they fail, a patient can survive on
-dialysis, which in Pakistan usually means several sessions a week for life, or can receive a transplant. A transplant
-is the better treatment for most patients and also costs the health system far less over time. Pakistan's
-national figures are bleak. End-stage kidney disease affects an estimated 100--150 new patients per million people
-each year, but the transplant rate is only about 4--5 per million~\cite{zafar2023}. One review reports that
-dialysis reaches only about 10\,\% of patients with renal failure and transplantation only 2.3\,\%~\cite{emhj2025}.
+\paragraph{The medical problem} Kidneys remove waste from a patient's blood. When the kidneys fail, patients can live on
+dialysis (typically several sessions per week for life in Pakistan). However, a kidney transplant provides a much better
+solution for most patients -- and is much cheaper for the healthcare system in the longer term. As noted above, Pakistan performs
+very poorly in terms of kidney transplants -- only about 4--5 per million people each year~\cite{zafar2023}. Only around
+10\,\% of patients with kidney failure even receive dialysis~\cite{emhj2025}.
 
 \paragraph{Why willing donors are not enough} Pakistan's \emph{Transplantation of Human Organs and Tissues Act} (2010)
-restricts living donation to close blood relatives and spouses, a safeguard against organ trafficking~\cite{dawnswap2022}.
-A patient may have a relative who is willing to donate but cannot, because the two are \emph{incompatible}:
+restricts living donation to close family members and spouses -- to prevent illegal trade in organs~\cite{dawnswap2022}.
+Often patients will have a relative who wishes to donate a kidney to them but cannot, because the two are \emph{incompatible}.
+Incompatibility can arise due to:
 \begin{itemize}
-  \item \textbf{blood group (ABO)}: an O patient can only accept an O kidney; A accepts A or O; B accepts B or O;
-        AB accepts any;
-  \item \textbf{crossmatch}: the patient's immune system already carries antibodies against the donor's tissue.
-        Patients with a high \emph{calculated panel-reactive antibody} (cPRA) level react to most donors and are
-        called \emph{highly sensitised}.
+  \item \textbf{ABO blood group} -- Patients with blood group O can only accept kidneys from donors with blood group O.
+        Patients with blood group A can accept kidneys from donors with blood group A or O. Similarly, patients with blood
+        group B can accept kidneys from donors with blood group B or O. Patients with blood group AB can accept kidneys from
+        donors of any blood group.
+  \item \textbf{Crossmatch} -- Antibodies already exist in a patient's blood against a potential donor's tissue. Patients with
+        high levels of \emph{calculated panel-reactive antibody} (cPRA) react to most donors. Such patients are termed
+        \emph{highly sensitised}.
 \end{itemize}
 
-\paragraph{The idea of an exchange} Two incompatible pairs can swap donors when the first donor suits the second
-patient and the second donor suits the first. Longer \emph{cycles} also work: three pairs in a ring, each donor giving
-to the next patient. A non-directed (altruistic) donor can start a \emph{chain}. The altruist gives to one patient, that
-patient's relative gives to the next, and the last donor in the chain gives to the deceased-donor waiting list.
-\Cref{fig:example} shows the running example used throughout this report and in the classroom demonstration.
-Six fictional Pakistani families are connected by a red thread of kidneys.
+\paragraph{The idea of an exchange} Two incompatible pairs can exchange donors if the first donor is compatible with the
+second patient and the second donor is compatible with the first. Longer \emph{cycles} (three or more incompatible pairs
+arranged in a ring, with each donor donating to the next patient in the cycle) also enable exchanges. \emph{Chains} can be
+initiated by non-directed (altruistic) donors. The altruist donates to one patient. That patient's relative then donates to
+another patient. Finally, the last donor in the chain donates to a patient on the deceased-donor waiting list.
+\Cref{fig:example} illustrates the example used throughout this report (and in the classroom demonstration). Six fictional
+Pakistani families are linked by a red `kidney' thread.
 
-\paragraph{Why it matters now} Pakistan carried out its first paired exchange at PKLI Lahore in August 2022~\cite{pkli2025}.
-In 2026 the Institute of Kidney Diseases in Peshawar was preparing its first swap, with 60 cases in work-up~\cite{dawn2026}.
-PKLI has partnered with Stanford and Harvard to build a computerised matching module~\cite{dailytimes}.
-The United Kingdom shows what the algorithm alone is worth. Optimisation software from the University of Glasgow added
-three-way swaps and chains to the national scheme. For 2013--2020 it is credited with an estimated 316 additional
-transplants, a 44\,\% increase over the earlier algorithm~\cite{glasgow}. A Pakistani national pool will grow from a few dozen
-pairs to hundreds, and the hospitals running it need an engine that is optimal, fast, auditable and tunable to
-local priorities. \silsila{} is designed to be that engine.
+\paragraph{Why it matters now} Pakistan performed its first kidney paired donation exchange at PKLI Lahore in August
+2022~\cite{pkli2025}. In 2026, the Institute of Kidney Diseases (Peshawar) was setting up its first kidney paired donation
+exchange (with 60 cases undergoing pre-transplant evaluation)~\cite{dawn2026}. PKLI has collaborated with Stanford and Harvard to
+develop a computerised tool to assist with kidney exchange matching~\cite{dailytimes}. The UK demonstrates the value of the
+matching algorithm alone. Adding support for 3-way exchanges and chains to the UK's national kidney exchange scheme, using
+optimisation software from the University of Glasgow, is reported to have resulted in an estimated 316 additional kidney
+transplants between 2013 and 2020 (a 44\,\% increase) compared with the previous algorithm (from 2007)~\cite{glasgow}.
+Hospitals seeking to set up a national kidney exchange pool in Pakistan will require an efficient, optimally performing, easily
+verifiable and locally tailored solution. \silsila{} provides such a solution.
 
 \begin{figure}[!htbp]
 \centering
@@ -68,19 +72,21 @@ waiting list. Both O patients are reachable only through an O donor, which is wh
 \label{fig:example}
 \end{figure}
 
-\paragraph{Contributions} This report makes six contributions.
+\paragraph{Contributions} Our contributions are:
 \begin{enumerate}
-  \item A precise model of the Pakistani clearing problem with its stakeholders, inputs, constraints and
-        quantitative performance targets (\cref{sec:problem}).
-  \item A short new NP-hardness proof for cycle caps of 3, by reduction from 3-dimensional matching. Together with the
-        polynomial cases $L=2$ and $L=\infty$ it explains why \emph{three is harder than infinity} (\cref{sec:model}).
-  \item An exact \emph{price-and-fix} algorithm that combines bounded cycle enumeration, Tarjan pruning, column
-        generation, an LP-duality fixing certificate and PICEF chains. The full cycle formulation is never built
-        (\cref{sec:design}). Its correctness is proved and its complexity analysed (\cref{sec:correctness,sec:complexity}).
-  \item Certified heuristics and polynomial bounds, so that every heuristic answer carries a proven optimality gap.
-  \item A population-genetic pool generator calibrated to Pakistan. It validates against the PrefLib benchmark to
-        within a few percent.
-  \item Ten systematic experiments on 73 benchmark pools and thousands of generated pools, covering scaling,
-        quality, cycle and chain caps, demography, fairness, failure-aware planning and a three-year
-        dynamic simulation (\cref{sec:results,sec:tradeoffs}).
+  \item A detailed definition of Pakistan's kidney exchange clearing problem, along with key input data and policy
+        requirements (\cref{sec:problem}).
+  \item A novel concise proof that 3-way cycles lead to NP-hardness. Alongside the polynomially solvable cases ($L=2$ and
+        $L=\infty$), this explains why 3-way cycles are \emph{harder} than cycles of unlimited length (\cref{sec:model}).
+  \item An exact price-and-fix approach which integrates bounded-length cycle enumeration, Tarjan pruning~\cite{tarjan1972}, column
+        generation~\cite{desaulniers2005},
+        LP-duality variable fixing and PICEF chains. Importantly, the full set of cycles is never passed to a solver
+        (\cref{sec:design}). Correctness and complexity are analysed (\cref{sec:correctness,sec:complexity}).
+  \item Certified heuristics with associated polynomial bounding techniques, ensuring that the optimality gap of any heuristic
+        solution is always provably bounded.
+  \item A population-genetics-based kidney exchange pool generator tailored to Pakistan. Its output is validated against the
+        PrefLib benchmark to within a few percent.
+  \item Ten sets of experiments (on both the 73 PrefLib benchmark pools and many self-generated pools) analysing a wide range
+        of issues, including scalability, cycle and chain length limits, demographics and the cost of fairness. We also
+        simulate a three-year period to analyse dynamic aspects of kidney exchange (\cref{sec:results,sec:tradeoffs}).
 \end{enumerate}
