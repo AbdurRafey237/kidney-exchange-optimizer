@@ -17,9 +17,8 @@ an assignment problem. Both are solvable in polynomial time. Hospitals cap rings
 because every operation in a ring happens on the same day, and that cap makes the problem
 **NP-hard**. The solver here still returns proven optima in seconds on realistic pools.
 
-> Course project, *Design & Analysis of Algorithms* (complex engineering problem). The full report
-> ("Silsila: provably optimal kidney exchange for Pakistan"), the presentation, a classroom demo
-> kit and our research notes ([`Research&Notes.docx`](docs/Research%26Notes.docx)) are in [`docs/`](docs).
+> Course project, *Design & Analysis of Algorithms* (complex real-world engineering problem). The report, presentation,
+> and our research notes ([`Research&Notes.docx`](docs/Research%26Notes.docx)) are in [`docs/`](docs).
 
 ---
 
