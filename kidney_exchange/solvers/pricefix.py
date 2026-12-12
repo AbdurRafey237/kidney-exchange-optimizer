@@ -35,7 +35,11 @@ from scipy.optimize import linprog
 from ..enumerate import CycleSet, enumerate_cycles
 from ..model import Pool, Solution
 from ..objective import MAX_TRANSPLANTS, Objective
+from .greedy import greedy
 from .ilp import _chain_arcs, solve_ilp
+
+#: smallest time slice handed to a MIP once the deadline is near (HiGHS returns nothing at 0 s)
+_MIN_MIP_SECONDS = 0.5
 
 
 def _cap_columns(verts: np.ndarray, n_rows: int) -> sparse.csc_matrix:
@@ -85,6 +89,14 @@ def solve_exact(pool: Pool, L: int = 3, K: int = 0, obj: Objective = MAX_TRANSPL
                 cycles: CycleSet | None = None, time_limit: float | None = None,
                 cols_per_iter: int | None = None, verbose: bool = False) -> Solution:
     t0 = time.perf_counter()
+    deadline = None if time_limit is None else t0 + float(time_limit)
+
+    def _left():
+        # soft budget: enumeration cannot be interrupted, so each MIP still gets a short slice
+        if deadline is None:
+            return None
+        return max(_MIN_MIP_SECONDS, deadline - time.perf_counter())
+
     n, m = pool.n, pool.m
     cyc = cycles if cycles is not None else enumerate_cycles(pool.A, L)
     t_enum = time.perf_counter() - t0
@@ -110,6 +122,7 @@ def solve_exact(pool: Pool, L: int = 3, K: int = 0, obj: Objective = MAX_TRANSPL
     pi_pad = np.zeros(n + 1)
     iters, z_lp, lp_time = 0, 0.0, 0.0
     res = None
+    cg_complete = True  # False => z_lp is NOT a valid upper bound (pricing was cut short)
     while True:
         iters += 1
         idx = np.flatnonzero(in_master)
@@ -125,8 +138,13 @@ def solve_exact(pool: Pool, L: int = 3, K: int = 0, obj: Objective = MAX_TRANSPL
         if A_ub.shape[1] == 0:
             z_lp = 0.0
             break
-        res = linprog(c, A_ub=A_ub, b_ub=b_ub, bounds=(0, None), method="highs")
+        lp_opts = {} if deadline is None else {"time_limit": max(0.05, deadline - time.perf_counter())}
+        res = linprog(c, A_ub=A_ub, b_ub=b_ub, bounds=(0, None), method="highs", options=lp_opts)
         lp_time += time.perf_counter() - tl
+        if res.status == 1 and deadline is not None:
+            # LP cut off by the deadline: no valid duals, so stop pricing and go to the MIP/greedy
+            cg_complete = False
+            break
         if res.status != 0:
             raise RuntimeError(f"LP failed: {res.message}")
         z_lp = -res.fun
@@ -140,12 +158,15 @@ def solve_exact(pool: Pool, L: int = 3, K: int = 0, obj: Objective = MAX_TRANSPL
             print(f"  CG iter {iters}: master={idx.size} z_LP={z_lp:.4f} new={cand.size}")
         if cand.size == 0:
             break
+        if deadline is not None and time.perf_counter() >= deadline:
+            cg_complete = False
+            break
         if cand.size > cols_per_iter:
             cand = cand[np.argpartition(-rc[cand], cols_per_iter)[:cols_per_iter]]
         in_master[cand] = True
     t_cg = time.perf_counter() - t0 - t_enum
     rc_cyc = _reduced_costs(w_cyc, cyc.verts, pi_pad) if C else np.zeros(0)
-    rc_arc = -res.lower.marginals[idx.size if C else 0:] if (res is not None and Y) else np.zeros(Y)
+    rc_arc = -res.lower.marginals[idx.size if C else 0:] if (cg_complete and res is not None and Y) else np.zeros(Y)
 
     # ------------------------------------------------ 2. incumbent from LP-tight master columns
     # Any solution worth z_LP may only use columns with rc = 0 (see step 3), so the master
@@ -153,36 +174,49 @@ def solve_exact(pool: Pool, L: int = 3, K: int = 0, obj: Objective = MAX_TRANSPL
     # so its support alone is not enough, but these few thousand columns nearly always are.
     tol = 1e-7
     goal = np.floor(z_lp + tol) if integral else z_lp
-    tight = in_master & (rc_cyc >= -1e-9)
+    # without a finished pricing loop the reduced costs prove nothing, so search all master columns
+    tight = in_master & (rc_cyc >= -1e-9) if cg_complete else in_master.copy()
     master = CycleSet(cyc.verts[tight], cyc.length[tight])
-    inc = solve_ilp(pool, L, K, obj, cycles=master, time_limit=time_limit)
-    z_inc = inc.objective
+    inc = solve_ilp(pool, L, K, obj, cycles=master, time_limit=_left())
     phase = "lp-tight-master"
+    used_fallback = False
+    if inc.status != "optimal":
+        # the MIP was cut off (or failed): never return an empty plan when a feasible one is cheap
+        fb = greedy(pool, L, K, obj, cycles=CycleSet(cyc.verts[in_master], cyc.length[in_master]))
+        if inc.status == "failed" or fb.objective > inc.objective + 1e-9:
+            inc, used_fallback = fb, True
+    z_inc = inc.objective
 
     # ------------------------------------------------ 3. reduced-cost fixing (only if needed)
     target = z_inc + 1 if integral else z_inc + tol
     keep_cyc = (z_lp + rc_cyc) >= target - tol
     keep_arc = (z_lp + rc_arc) >= target - tol
-    proven_by_bound = z_inc >= goal - tol or z_lp < target - tol
+    # z_inc reaching the full LP bound proves optimality, however the incumbent was found
+    proven_by_bound = cg_complete and (z_inc >= goal - tol or z_lp < target - tol)
     survivors = int(keep_cyc.sum())
     final = inc
-    status = "optimal" if (proven_by_bound and inc.status == "optimal") else inc.status
-    if not proven_by_bound:
+    status = "optimal" if proven_by_bound else "time_limit"
+    if cg_complete and not proven_by_bound:
         phase = "reduced-cost-fixing"
         sel = keep_cyc | tight
         sub = CycleSet(cyc.verts[sel], cyc.length[sel])
-        remaining = None if time_limit is None else max(1.0, time_limit - (time.perf_counter() - t0))
-        cand_sol = solve_ilp(pool, L, K, obj, cycles=sub, time_limit=remaining)
+        cand_sol = solve_ilp(pool, L, K, obj, cycles=sub, time_limit=_left())
         if cand_sol.objective > final.objective + 1e-9:
             final = cand_sol
-        status = cand_sol.status  # optimal here <=> globally optimal (all other columns are provably useless)
+        # optimal here <=> globally optimal (all other columns are provably useless)
+        if cand_sol.status == "optimal":
+            status = "optimal"
+        else:  # keep HiGHS's own status when no time limit was set (a genuine solver problem)
+            hit_limit = deadline is not None and cand_sol.status in ("time_limit", "failed")
+            status = "time_limit" if hit_limit else cand_sol.status
     extra = int((keep_cyc & ~tight).sum())
     runtime = time.perf_counter() - t0
-    bound = final.objective if status == "optimal" else z_lp
+    bound = final.objective if status == "optimal" else (z_lp if cg_complete else None)
     meta = {
         "n_cycles": C, "n_chain_vars": Y, "cg_iters": iters, "master_cols": int(in_master.sum()),
         "z_lp": z_lp, "z_master_ip": z_inc, "tight_cols": int(tight.sum()), "phase": phase, "survivors": survivors, "survivors_outside_master": extra,
-        "proven_by_lp_bound": bool(proven_by_bound), "t_enum": t_enum, "t_cg": t_cg, "t_lp": lp_time,
+        "proven_by_lp_bound": bool(proven_by_bound),
+        "cg_complete": cg_complete, "greedy_fallback": used_fallback, "t_enum": t_enum, "t_cg": t_cg, "t_lp": lp_time,
         "fixed_fraction": 1 - survivors / max(1, C), "arc_survivors": int(keep_arc.sum()),
     }
     return Solution(final.cycles, final.chains, final.objective, "price-and-fix", runtime, status, bound, meta)

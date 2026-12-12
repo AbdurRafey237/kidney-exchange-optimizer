@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
 
@@ -43,6 +44,30 @@ def _run(method, pool, args, obj):
     raise ValueError(method)
 
 
+def _check_args(ap, args):
+    """Reject inputs that would crash or silently give a meaningless plan."""
+    if args.generate is not None and args.generate < 1:
+        ap.error("--generate must be at least 1 pair")
+    if args.ndds < 0:
+        ap.error("--ndds cannot be negative")
+    if args.L < 2:
+        ap.error("--L must be at least 2 (an exchange needs two pairs)")
+    if args.K < 0:
+        ap.error("--K cannot be negative (use 0 to disable chains)")
+    if not all(math.isfinite(x) for x in (args.p_success, args.beta, args.time_limit or 1.0)):
+        ap.error("--p-success, --beta and --time-limit must be finite numbers")
+    if not 0 < args.p_success <= 1:
+        ap.error("--p-success must be in (0, 1]")
+    if args.beta < 0:
+        ap.error("--beta cannot be negative (it is a bonus for highly sensitised patients)")
+    if args.time_limit is not None and args.time_limit <= 0:
+        ap.error("--time-limit must be positive")
+
+
+def _abo(code) -> str:
+    return ABO[code] if 0 <= code < len(ABO) else "?"  # -1 = unknown blood group
+
+
 def cmd_solve(args):
     pool = _pool(args)
     obj = Objective(beta=args.beta, p_success=args.p_success)
@@ -69,7 +94,7 @@ def cmd_solve(args):
         print(f"plan written to {args.json}")
     if args.show:
         for c in best.cycles:
-            names = " -> ".join(f"P{v}({ABO[pool.patient_abo[v]]}/{ABO[pool.donor_abo[v]]})" for v in c)
+            names = " -> ".join(f"P{v}({_abo(pool.patient_abo[v])}/{_abo(pool.donor_abo[v])})" for v in c)
             print(f"    cycle: {names} -> back to P{c[0]}")
         for ch in best.chains:
             names = " -> ".join(f"P{v}" for v in ch[1:])
@@ -104,13 +129,16 @@ def main(argv=None):
     s.add_argument("--method", default="exact", choices=METHODS + ("all",))
     s.add_argument("--beta", type=float, default=0.0, help="fairness bonus for cPRA >= 0.8 patients")
     s.add_argument("--p-success", type=float, default=1.0, help="arc success probability")
-    s.add_argument("--time-limit", type=float, default=None)
+    s.add_argument("--time-limit", type=float, default=None,
+                   help="soft limit in seconds (cycle enumeration cannot be interrupted)")
     s.add_argument("--json", help="write the chosen plan to this file")
     s.add_argument("--show", action="store_true", help="print every exchange")
     s.set_defaults(func=cmd_solve)
     d = sub.add_parser("demo", help="60-second demonstration")
     d.set_defaults(func=cmd_demo)
     args = ap.parse_args(argv)
+    if args.cmd == "solve":
+        _check_args(s, args)
     args.func(args)
 
 

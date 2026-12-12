@@ -167,6 +167,10 @@ def generate_pool(n_pairs: int, n_ndds: int = 0, pop: Population | str = "US", s
     Arcs are sampled exactly as in Saidman et al.: ABO compatibility and an
     independent crossmatch that is positive with probability cPRA(patient).
     """
+    if n_pairs < 1:
+        raise ValueError(f"n_pairs must be at least 1, got {n_pairs}")
+    if n_ndds < 0:
+        raise ValueError(f"n_ndds cannot be negative, got {n_ndds}")
     if isinstance(pop, str):
         pop = POPULATIONS[pop]
     rng = np.random.default_rng(seed)
