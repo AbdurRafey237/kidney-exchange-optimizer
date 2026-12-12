@@ -68,7 +68,7 @@ def exp_population(seeds):
             for s in range(seeds if n < 400 else max(5, seeds // 2)):
                 pool = generate_pool(n, 0, pop, seed=s)
                 m = max(1, round(0.05 * n))
-                pool_c = generate_pool(n, m, pop, seed=s)  # same seed => same pairs? (not guaranteed) - separate scenario
+                pool_c = generate_pool(n, m, pop, seed=s)  # same seed => same pairs and arcs (NDDs are drawn last)
                 base = dict(pop=popname, n=n, seed=s, density=pool.density,
                             direct_compatible=pool.meta["share_compatible_pairs"],
                             abo_incompat=float((~__import__("kidney_exchange").ABO_COMPAT[pool.donor_abo, pool.patient_abo]).mean()))

@@ -33,7 +33,7 @@ because every operation in a ring happens on the same day, and that cap makes th
 | **Fast heuristics** | Enumeration-free online greedy (0.18 s at 2,048 pairs), scarcity greedy with a proven 1/3 guarantee, and 1-out/2-in local search (≥ 95 % of optimum). |
 | **Stakeholder levers** | Cycle cap `L`, chain cap `K`, fairness weight `β` for highly sensitised patients, failure-aware success probability `p`. |
 | **Pakistan model** | Pakistani blood-group frequencies (B > O > A > AB) and Mendelian inheritance for the related donors that Pakistani law requires. |
-| **Tested** | 259 tests. Every solver is checked against independent brute force, including an exponential dynamic-programming oracle. |
+| **Tested** | 277 tests. Every solver is checked against independent brute force, including an exponential dynamic-programming oracle. |
 
 <p align="center">
   <img src="figures/slide_runtime.png" width="49%" alt="Runtime of each algorithm by pool size">
@@ -156,13 +156,13 @@ python experiments/export_numbers.py         # every number quoted in the report
 ```
 
 Every experiment is seeded and resumable. Without the download, experiments use the bundled sample
-in `data/preflib_small` (90 pools of up to 256 pairs). The report's experiments used 20 seeds,
+in `data/preflib_small` (45 pools of up to 256 pairs). The report's experiments used 20 seeds,
 except fairness (E4) and failure (E5), which used 10.
 
 ## Tests
 
 ```bash
-python -m pytest -q          # 259 tests, about 25 s
+python -m pytest -q          # 277 tests, about 25 s
 ```
 
 The suite checks the solvers in several independent ways:
