@@ -50,7 +50,7 @@
  },
  "cf_512": 429.6327548460004,
  "speedup_512": 300.4212265877555,
- "tests": 259,
+ "tests": 277,
  "pop_n": 200,
  "pk": {
   "direct_pk": 53.44809332755006,
@@ -236,7 +236,7 @@
   [
    "T6",
    "Agree with independent oracles",
-   "259 / 259 tests pass",
+   "277 / 277 tests pass",
    "\u2713"
   ]
  ],

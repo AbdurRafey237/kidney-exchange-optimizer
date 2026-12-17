@@ -125,7 +125,7 @@ if e10 is not None:
     mac("NumCFsame", "all" if (e10.pf_obj == e10.cf_obj).all() else "not all")
 
 # ------------------------------------------------------------------ tests
-mac("NumTests", int(sys.argv[1]) if len(sys.argv) > 1 else 259)
+mac("NumTests", int(sys.argv[1]) if len(sys.argv) > 1 else 277)
 N["tests"] = M["NumTests"]
 
 (RES / "numbers_partial.json").write_text(json.dumps(N, indent=1))

@@ -104,7 +104,7 @@ $\C \gets \{(i,j) : i<j,\ A_{ij}\wedge A_{ji}\}$ \tcp*{2-cycles, one matrix op}
 
 Whilst correct, passing all $|\C_3|$ columns to a branch-and-cut solver is slow. For example, HiGHS took a median of
 \NumCFfiveTwelve{} seconds to solve 512-pair pools (which each contain around half a million columns). However, an optimal
-solution uses only around 160 of these columns. \silsila{} avoids having to process all columns (\cref{alg:pricefix}).
+solution uses only around 160 of these columns. \silsila{} avoids having to process all columns (\cref{alg:pricefix,fig:flowchart}).
 
 \begin{algorithm}[h]
 \caption{\textsc{PriceAndFix}$(D, L, K, w)$}\label{alg:pricefix}
@@ -125,6 +125,52 @@ $\tau\gets z(x^{\mathrm{inc}})+1$ if weights are integral, else $z(x^{\mathrm{in
   \Return best of $x^{\mathrm{inc}}$ and MIP over $\mathcal{S}\cup\mathcal{T}\cup Y$\;
 }
 \end{algorithm}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\footnotesize,
+  st/.style={box,text width=54mm,minimum height=10mm},
+  io/.style={st,fill=paper},
+  hot/.style={st,draw=crimson,line width=1.1pt,fill=softred},
+  dec/.style={diamond,draw=crimson,line width=0.9pt,fill=white,aspect=2.2,inner sep=1pt,align=center,font=\footnotesize\sffamily},
+  flow/.style={-{Stealth[length=2.2mm]},line width=0.8pt,draw=ink},
+  lab/.style={font=\scriptsize\sffamily\bfseries,text=crimson}]
+  % left column: enumeration and column generation
+  \node[io]  (l1) at (30,0)   {\textbf{Input}: digraph $D$, caps $L,K$, weights $w$};
+  \node[st]  (l2) at (30,-15) {Tarjan SCC pruning; enumerate all cycles $\C$ (\cref{alg:enum}); PICEF arcs $Y$};
+  \node[st]  (l3) at (30,-30) {Seed master $\mathcal M$: one cycle per length and start vertex};
+  \node[st]  (l4) at (30,-45) {Solve the LP over $\mathcal M\cup Y$; read the duals $\pi$};
+  \node[st]  (l5) at (30,-60) {Price every cycle: $\rc_c=w_c-\sum_{v\in c}\pi_v$\\ (one vectorised pass)};
+  \node[dec] (l6) at (30,-80) {any cycle\\ with $\rc_c>0$?};
+  % right column: bound, incumbent and certificate
+  \node[st]  (r1) at (110,0)   {$\zlp$: full LP optimum,\\ an upper bound on $\opt$ (\cref{thm:cg})};
+  \node[st]  (r2) at (110,-15) {Incumbent: MIP over the tight cycles $\mathcal T=\{c\in\mathcal M:\rc_c=0\}$ and $Y$};
+  \node[dec] (r3) at (110,-36) {incumbent\\ reaches $\zlp$?};
+  \node[st]  (r4) at (110,-58) {Reduced-cost fixing (\cref{thm:fixing}):\\ MIP over the cycles with $\zlp+\rc_c\ge\tau$};
+  \node[hot] (r5) at (110,-80) {\textbf{Return the best plan}\\ proven optimal, then validated};
+  \draw[flow] (l1) -- (l2);
+  \draw[flow] (l2) -- (l3);
+  \draw[flow] (l3) -- (l4);
+  \draw[flow] (l4) -- (l5);
+  \draw[flow] (l5) -- (l6);
+  % yes: add columns and repeat
+  \draw[flow] (l6.west) -- (-4,-80) -- (-4,-45) -- (l4.west);
+  \node[lab,rotate=90,anchor=south,align=center,xshift=-1mm] at (-4,-62.5) {yes: add the best\\ $\le$2{,}000 cycles to $\mathcal M$};
+  % no: LP bound
+  \draw[flow] (l6.east) -- (69,-80) -- (69,0) -- (r1.west);
+  \node[lab,anchor=south] at (62,-80) {no};
+  \draw[flow] (r1) -- (r2);
+  \draw[flow] (r2) -- (r3);
+  \draw[flow] (r3) -- node[lab,right] {no} (r4);
+  \draw[flow] (r4) -- (r5);
+  \draw[flow] (r3.east) -- (145,-36) -- (145,-80) -- (r5.east);
+  \node[lab,anchor=south] at (142,-36) {yes};
+\end{tikzpicture}
+\caption{Flowchart of price-and-fix (\cref{alg:pricefix}). Left: column generation prices every enumerated cycle but adds
+only improving ones to the LP. Right: the LP bound and reduced-cost fixing certify the plan. On the largest benchmark pool,
+\NumFunnelCycles{} cycles were enumerated, \NumFunnelMaster{} entered the LP and \NumFunnelChosen{} were chosen.}
+\label{fig:flowchart}
+\end{figure}
 
 Three features help to ensure rapid execution. First, the LP relaxation of the cycle formulation is very tight. For all
 \NumInstances{} PrefLib pools, $\lfloor\zlp\rfloor$ equalled the optimal value. Second, pricing does not require searching --

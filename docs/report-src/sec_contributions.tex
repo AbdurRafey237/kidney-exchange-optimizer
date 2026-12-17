@@ -1,7 +1,7 @@
 \newcommand{\member}[2]{\par\medskip\noindent{\large\bfseries #1}\hfill{\small\color{muted}CMS ID: #2}\par\smallskip\noindent\ignorespaces}
 \member{Abdur Rafey (Group Lead)}{481971}
 I led this project and coordinated my team's work. I proposed the problem, got everyone on board and then defined it
-formally (see Sections 2 and 3), including the stakeholder analysis and the performance targets. On the technical side, I wrote the NP-hardness proof and the correctness proofs (see Section 5). The part I'm proudest of
+formally (see \cref{sec:problem,sec:model}), including the stakeholder analysis and the performance targets. On the technical side, I wrote the NP-hardness proof and the correctness proofs (see \cref{sec:correctness}). The part I'm proudest of
 is the exact price-and-fix solver, which I designed and implemented: cycle enumeration, Tarjan pruning, column generation,
 reduced-cost fixing and the PICEF chain model. I also designed the system architecture, combined all modules into a single package and ran the main scaling experiments
 (E1, E10). Finally, I edited the full report and led the presentation.
@@ -11,10 +11,10 @@ I first researched the Pakistani context of the problem Abdur Rafey defined: kid
 law, blood-group frequencies and the PKLI donor data. Based on this research, I built the Pakistan-calibrated pool
 generator, including the Bernstein allele frequencies and Mendelian inheritance for related donors, and checked it against
 the PrefLib benchmark (E7). Finally, I ran and analysed the population, cycle-cap, chain-cap, fairness, failure-aware and
-dynamic-simulation experiments (E2--E6, E9) and produced their figures. My work is presented in Sections 8.2, 8.6--8.7 and 9.
+dynamic-simulation experiments (E2--E6, E9) and produced their figures. My work is presented in \cref{sec:validation,sec:pakistan,sec:caps,sec:tradeoffs}.
 
 \member{Khadija Faisal}{467936}
 I was responsible for all the heuristic algorithms (online greedy, scarcity greedy and local search) and the polynomial
-bounds (Edmonds matching and the Hungarian cycle cover). I also carried out the complexity analysis (Section 6) and the
-memory experiment (E8). I wrote the 259-test suite, mainly the independent bitmask-DP checker and the brute-force
+bounds (Edmonds matching and the Hungarian cycle cover). I also carried out the complexity analysis (\cref{sec:complexity}) and the
+memory experiment (E8). I wrote the \NumTests{}-test suite, mainly the independent bitmask-DP checker and the brute-force
 enumerators. Besides that, I wrote the README, the command-line interface and the GitHub setup.

@@ -1,0 +1,75 @@
+\section{Methodology}\label{sec:methodology}
+
+We followed the five steps in \cref{fig:method}, one per module of the course project. Each step produced a concrete
+output for the next, and the evaluation fed back into the design. \Cref{fig:evaldesign} shows how the solution was then
+verified and evaluated.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\footnotesize,
+  num/.style={circle,fill=ink,text=white,font=\sffamily\bfseries\small,minimum size=8mm,inner sep=0pt},
+  hotnum/.style={num,fill=crimson},
+  stage/.style={box,minimum height=17mm,text width=20mm,font=\sffamily\bfseries\small},
+  act/.style={box,minimum height=17mm,text width=78mm,align=left,fill=paper,execute at begin node=\raggedright},
+  outp/.style={box,minimum height=17mm,text width=25mm,draw=rule},
+  flow/.style={-{Stealth[length=2.2mm]},line width=0.8pt,draw=ink}]
+  \foreach \i/\name/\mod/\act/\out [count=\k] in {
+    1/Define/Module 1/{Inputs, outputs, hard constraints and performance targets (T1--T6).\\ Six stakeholders, each turned into a model lever.}/{Problem specification\\ \cref{sec:problem}},
+    2/Model/Module 2/{Compatibility digraph of pairs and altruists.\\ Integer program: cycle formulation + PICEF chains.\\ Proof that 3-way cycles make the problem NP-hard.}/{Formal model\\ \cref{sec:model}},
+    3/Design/Module 2/{Exact solver: price-and-fix. Fast: greedy + local search.\\ Bounds: Edmonds $\le\opt\le$ Hungarian.\\ Each choice compared with at least two alternatives.}/{Algorithms\\ \cref{sec:design}},
+    4/{Build \& verify}/Module 3/{Correctness proofs and complexity analysis.\\ Python package; \NumTests{} tests against independent\\ oracles; every plan checked by a validator.}/{Verified code\\ \cref{sec:correctness,sec:complexity,sec:implementation}},
+    5/Evaluate/Module 4/{PrefLib benchmark (\NumInstances{} pools) and Pakistan-calibrated pools.\\ Ten experiments: speed, quality, memory, policy.\\ Trade-offs between stakeholders measured.}/{Findings\\ \cref{sec:results,sec:tradeoffs}}} {
+    \pgfmathsetmacro{\y}{-(\k-1)*22}
+    \ifnum\k=3 \node[hotnum] (n\k) at (0,\y) {\i}; \else \node[num] (n\k) at (0,\y) {\i}; \fi
+    \node[stage,anchor=west] (s\k) at (6,\y) {\name\\[1pt]{\mdseries\scriptsize\color{muted}\mod}};
+    \node[act,anchor=west] (a\k) at (30,\y) {\act};
+    \node[outp,anchor=west] (o\k) at (112,\y) {\out};
+    \draw[-{Stealth[length=1.6mm]},draw=muted,line width=0.6pt] (s\k) -- (a\k);
+    \draw[-{Stealth[length=1.6mm]},draw=muted,line width=0.6pt] (a\k) -- (o\k);
+  }
+  \foreach \k [evaluate=\k as \kk using int(\k+1)] in {1,...,4} \draw[flow] (n\k) -- (n\kk);
+  % feedback from evaluation to design
+  \draw[-{Stealth[length=2.2mm]},line width=0.8pt,draw=crimson,dashed] (n5.west) -- ++(-5,0) |- (n3.west)
+    node[pos=0.25,left,font=\scriptsize\sffamily,text=crimson,align=right] {results\\ feed\\ back};
+\end{tikzpicture}
+\caption{Methodology: five steps, each producing the output on the right. Measurements from the evaluation were fed back
+into the design (for example, the choice of incumbent columns in \cref{sec:implementation}).}
+\label{fig:method}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\footnotesize,
+  col/.style={box,text width=34mm,minimum height=11mm},
+  hot/.style={col,draw=crimson,line width=1.1pt,fill=softred},
+  q/.style={box,text width=40mm,minimum height=11mm,align=left,fill=paper},
+  hd/.style={font=\sffamily\bfseries\footnotesize,text=ink},
+  flow/.style={-{Stealth[length=2.2mm]},line width=0.8pt,draw=ink}]
+  \node[hd] at (0,8) {Data};
+  \node[hd] at (55,8) {Algorithms compared};
+  \node[hd] at (117,8) {Questions answered};
+  \node[col] (d1) at (0,-4)  {PrefLib 00036\\ \NumInstances{} pools, 16--2{,}048 pairs};
+  \node[col] (d2) at (0,-22) {Generated pools\\ US and Pakistan models};
+  \node[col] (d3) at (0,-40) {3-year arrivals\\ (dynamic simulation)};
+  \node[hot] (m1) at (55,-4)  {Price-and-fix (exact)};
+  \node[col] (m2) at (55,-18) {Full model in HiGHS};
+  \node[col] (m3) at (55,-32) {Greedy, local search};
+  \node[col] (m4) at (55,-46) {Edmonds and\\ Hungarian bounds};
+  \node[box,fill=ink,text=white,font=\sffamily\bfseries\scriptsize,minimum width=8mm,minimum height=53mm,inner sep=1pt]
+       (v) at (84,-25) {\rotatebox{90}{validator: every plan checked}};
+  \node[q] (q1) at (117,-4)  {\textbf{Speed and scale}\\ E1, E8, E10};
+  \node[q] (q2) at (117,-18) {\textbf{Faithful data}\\ E7};
+  \node[q] (q3) at (117,-32) {\textbf{Design choices}\\ E2 (caps), E9 (PICEF)};
+  \node[q] (q4) at (117,-46) {\textbf{Policy for Pakistan}\\ E3--E6};
+  \draw[line width=0.8pt,draw=ink] (36,1) -- (36,-51);
+  \draw[flow] (d1.east) -- (36,-4);
+  \draw[flow] (d2.east) -- (36,-22);
+  \draw[flow] (d3.east) -- (36,-40);
+  \foreach \m in {m1,m2,m3,m4} \draw[line width=0.8pt,draw=ink] (36,0 |- \m.west) -- (\m.west);
+  \foreach \m in {m1,m2,m3,m4} \draw[flow] (\m.east) -- (\m.east -| v.west);
+  \foreach \q in {q1,q2,q3,q4} \draw[flow] (\q.west -| v.east) -- (\q.west);
+\end{tikzpicture}
+\caption{Evaluation design. Every algorithm runs on the same pools, every plan passes the independent validator, and the
+ten experiments of \cref{tab:experiments} are grouped by the question they answer.}
+\label{fig:evaldesign}
+\end{figure}
