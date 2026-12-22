@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silsila · Kidney Exchange Playground</title>
+<meta name="description" content="Watch a provably optimal kidney exchange being solved, step by step, in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='20' cy='20' r='10' fill='%23ff4d6d'/><circle cx='44' cy='20' r='10' fill='%23ff4d6d'/><circle cx='32' cy='44' r='10' fill='%23ff4d6d'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"><span></span><span></span><span></span></div>
+    <div>
+      <h1>Silsila <small>سلسلہ</small></h1>
+      <p>Kidney exchange playground: find the best set of donor swaps, and prove it</p>
+    </div>
+  </div>
+  <nav>
+    <button id="howBtn" class="ghost">How it works</button>
+    <a class="ghost" href="https://github.com/AbdurRafey237/kidney-exchange-optimizer" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <aside class="panel controls">
+    <h2>1 · Choose a pool</h2>
+    <div class="seg" id="scenario">
+      <button data-v="families" class="on">Six families</button>
+      <button data-v="random">Random pool</button>
+    </div>
+
+    <div id="famOpts">
+      <p class="hint">The classroom example. Each patient has a relative who wants to donate but does not match.</p>
+      <label class="switch"><input type="checkbox" id="fam3"><span></span>Allow 3-way loops</label>
+      <label class="switch"><input type="checkbox" id="famAlt"><span></span>Kamran, a stranger, donates</label>
+    </div>
+
+    <div id="rndOpts" hidden>
+      <label class="row">Families <b id="nVal">40</b></label>
+      <input type="range" id="n" min="8" max="80" value="40">
+      <label class="row">Strangers who donate <b id="mVal">0</b></label>
+      <input type="range" id="m" min="0" max="3" value="0">
+      <label class="row">Population</label>
+      <select id="pop">
+        <option value="PK1">Pakistan · donors are relatives</option>
+        <option value="PK0">Pakistan · unrelated donors</option>
+        <option value="US0">United States (benchmark model)</option>
+      </select>
+      <label class="row">Largest loop</label>
+      <div class="seg small" id="Lseg">
+        <button data-v="2">2 families</button>
+        <button data-v="3" class="on">3 families</button>
+      </div>
+      <button id="dice" class="ghost wide">🎲 New random pool</button>
+    </div>
+
+    <h2>2 · Solve</h2>
+    <button id="run" class="primary wide">▶ Watch it solve</button>
+    <div class="two">
+      <button id="step" class="ghost">Step ›</button>
+      <button id="skip" class="ghost">Skip to answer</button>
+    </div>
+    <label class="row speed">Speed <input type="range" id="speed" min="1" max="5" value="3"></label>
+
+    <h2>3 · Play</h2>
+    <p class="hint">Click a family to make them drop out (or return), then solve again.</p>
+    <div class="seg small" id="viewSeg">
+      <button data-v="best" class="on">Best plan</button>
+      <button data-v="greedy">Quick guess</button>
+      <button data-v="two">2-way only</button>
+    </div>
+
+    <div class="legend">
+      <div><i class="dot" style="--c:var(--O)"></i>O</div>
+      <div><i class="dot" style="--c:var(--A)"></i>A</div>
+      <div><i class="dot" style="--c:var(--B)"></i>B</div>
+      <div><i class="dot" style="--c:var(--AB)"></i>AB</div>
+      <div class="full">Fill = patient's blood group · ring = donor's · ◆ = stranger</div>
+    </div>
+  </aside>
+
+  <section class="stage panel">
+    <div class="stagehead">
+      <div id="poolLabel">The six families</div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <svg id="graph" viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" aria-label="Compatibility graph"></svg>
+    <div id="tip" class="tip" hidden></div>
+    <div class="banner" id="banner" hidden></div>
+  </section>
+
+  <aside class="panel steps">
+    <h2>What the solver is doing</h2>
+    <ol id="log"></ol>
+    <div class="chartwrap" id="chartWrap" hidden>
+      <div class="charttitle">Relaxed plan score per round <span>(the last one is the ceiling)</span></div>
+      <svg id="chart" viewBox="0 0 300 110"></svg>
+    </div>
+    <div id="compare" class="compare" hidden></div>
+  </aside>
+</main>
+
+<dialog id="how">
+  <h2>How it works</h2>
+  <p><b>The problem.</b> Many kidney patients have a relative who wants to donate, but whose kidney does not match.
+    If the donor of one family matches the patient of another, families can swap donors. Two families can swap,
+    three can form a loop, and a stranger who donates can start a chain.</p>
+  <p><b>Why it is hard.</b> With loops of up to three families, choosing the best set of swaps is NP-hard: no fast
+    method is known that always works. A pool of 2,000 families has over 30 million possible swaps.</p>
+  <p><b>What Silsila does.</b></p>
+  <ol>
+    <li><b>Lists every possible swap</b>, each exactly once.</li>
+    <li><b>Starts small.</b> It plans with a handful of swaps, then checks all the others in one quick pass and adds
+      only those that could improve the plan, repeating until nothing can (column generation).</li>
+    <li><b>Finds a ceiling.</b> At that point, linear programming gives a number that no plan can ever beat.</li>
+    <li><b>Builds the plan</b> from the few swaps that could still reach the ceiling. If the plan reaches it,
+      it is provably the best. If not, one more targeted step (reduced-cost fixing) guarantees the best.</li>
+  </ol>
+  <p>Everything runs in your browser with the HiGHS solver. This is a playground version of the
+    <a href="https://github.com/AbdurRafey237/kidney-exchange-optimizer" target="_blank" rel="noopener">full project</a>,
+    which solves 2,048-family pools in about 25 seconds.</p>
+  <p class="small">Pools are simulated from published statistics, not real patients.</p>
+  <form method="dialog"><button class="primary">Got it</button></form>
+</dialog>
+
+<footer>Abdur Rafey · Affan Ahmed Basra · Khadija Faisal · Design &amp; Analysis of Algorithms, NUST SEECS · 2026</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
