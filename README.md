@@ -6,6 +6,9 @@
 
 **Provably optimal matching for kidney paired donation, calibrated to Pakistan.**
 
+**Live demo:** [silsila-kidney-exchange.vercel.app](https://silsila-kidney-exchange.vercel.app) — watch the
+exact solver build, bound and prove a plan step by step, right in your browser (source in [`web/`](web/)).
+
 Many patients with kidney failure have a relative who is willing to donate but is medically
 incompatible: wrong blood group, or antibodies that would reject the kidney. In a **kidney
 exchange**, such pairs swap donors. Two families can swap, three can form a ring, and an altruistic
